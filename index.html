@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Video Organizer</title>
+  <meta name="theme-color" content="#dc2626" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="YT Organizer" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">YouTube Video Organizer</h1>
+          <p class="text-sm text-slate-500">Save, group, tag, and track your favorite videos in one place.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div class="text-sm text-slate-500 bg-white border border-slate-200 rounded-full px-3.5 py-1.5 shadow-xs">
+          <span id="video-count" class="font-semibold text-slate-900">0</span> saved videos
+        </div>
+        <button
+          id="install-pwa-btn"
+          type="button"
+          class="hidden text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-full px-3.5 py-2 shadow-xs transition-colors cursor-pointer"
+        >
+          Install App
+        </button>
+        <button
+          id="export-btn"
+          type="button"
+          class="text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-full px-3.5 py-2 shadow-xs transition-colors cursor-pointer"
+        >
+          Export Backup
+        </button>
+        <button
+          id="open-import-btn"
+          type="button"
+          class="text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-full px-3.5 py-2 shadow-xs transition-colors cursor-pointer"
+        >
+          Import Backup
+        </button>
+      </div>
+    </header>
+    <p id="backup-feedback" class="text-xs font-medium mb-4 hidden"></p>
+
+    <!-- Section 1: Add / Save Video (Collapsible) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm mb-8">
+      <div class="flex items-center justify-between gap-3">
+        <button
+          id="toggle-add-section-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="add-video-body"
+          class="flex items-center gap-2 text-left group cursor-pointer"
+        >
+          <span class="w-6 h-6 rounded-lg bg-red-50 text-red-600 group-hover:bg-red-100 flex items-center justify-center transition-colors">
+            <svg id="toggle-add-chevron" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+          <h2 class="text-base font-semibold text-slate-900">Add a Video</h2>
+          <span id="add-section-hint" class="text-xs text-slate-400 font-normal">(click to expand)</span>
+        </button>
+      </div>
+
+      <div id="add-video-body" class="hidden mt-4 pt-4 border-t border-slate-100">
+        <form id="add-video-form" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-5">
+              <label for="video-title" class="block text-xs font-medium text-slate-600 mb-1">Video Title</label>
+              <input
+                id="video-title"
+                type="text"
+                required
+                placeholder="e.g., 15-Minute Pasta Recipe"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+              />
+            </div>
+            <div class="md:col-span-4">
+              <label for="video-url" class="block text-xs font-medium text-slate-600 mb-1">YouTube URL</label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="video-url"
+                  type="url"
+                  required
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  class="w-full min-w-0 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                />
+                <button
+                  id="paste-url-btn"
+                  type="button"
+                  title="Paste copied YouTube link from clipboard"
+                  class="shrink-0 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+                >
+                  Paste Link
+                </button>
+              </div>
+            </div>
+            <div class="md:col-span-3">
+              <label for="video-playlist-select" class="block text-xs font-medium text-slate-600 mb-1">Playlist / Group</label>
+              <select
+                id="video-playlist-select"
+                required
+                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+              ></select>
+              <div id="new-playlist-wrap" class="hidden mt-2">
+                <input
+                  id="video-playlist-new"
+                  type="text"
+                  placeholder="New playlist name..."
+                  class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <!-- Separate Notes Box -->
+            <div class="md:col-span-6">
+              <label for="video-notes" class="block text-xs font-medium text-slate-600 mb-1">Personal Notes (searchable)</label>
+              <textarea
+                id="video-notes"
+                rows="2"
+                placeholder="Why did you save this? Add reminders, timestamps, or key takeaways..."
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-y"
+              ></textarea>
+            </div>
+
+            <!-- Separate Keywords Box + Live Pills -->
+            <div class="md:col-span-6">
+              <label for="video-keywords" class="block text-xs font-medium text-slate-600 mb-1">
+                Keywords <span class="text-slate-400 font-normal">(press Enter or comma to add pills)</span>
+              </label>
+              <input
+                id="video-keywords"
+                type="text"
+                placeholder="e.g., quick, beginner, dinner"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+              />
+              <div id="draft-keywords-preview" class="flex flex-wrap items-center gap-1.5 mt-2 min-h-6"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <p id="form-feedback" class="text-xs text-emerald-600 hidden"></p>
+            <button
+              type="submit"
+              class="sm:ml-auto px-5 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-lg transition-colors cursor-pointer"
+            >
+              + Save Video
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Section 2: Search, Filter & Watch Library -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Your Saved Videos</h2>
+          <p class="text-xs text-slate-500">Filter by playlist or keyword, search your notes, and watch.</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 mb-6">
+        <!-- Playlists Row -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-500 mr-0.5">Playlists:</span>
+          <div id="playlist-filters" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Sort & Search Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+          <div class="flex items-center gap-2">
+            <select
+              id="sort-select"
+              aria-label="Sort videos"
+              class="px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 cursor-pointer"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+              <option value="title-asc">Sort: Title (A–Z)</option>
+              <option value="title-desc">Sort: Title (Z–A)</option>
+            </select>
+          </div>
+
+          <!-- Search Input + Match Any/All -->
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-64">
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search (comma for multiple)..."
+                class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+              />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </div>
+            <div id="search-match-mode" class="inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shrink-0" title="Match Any or Match All comma-separated search terms">
+              <button type="button" data-search-mode="any" class="px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white">Any</button>
+              <button type="button" data-search-mode="all" class="px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900">All</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keyword Pills Filter Row (Collapsible, collapsed by default) -->
+        <div id="keyword-filters-wrap" class="pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="toggle-keywords-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="keyword-filters-body"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer"
+            >
+              <svg id="toggle-keywords-chevron" class="w-3 h-3 text-slate-500 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+              <span>Keywords</span>
+              <span id="keywords-summary-badge" class="text-[11px] text-slate-400 font-normal">(0)</span>
+            </button>
+            <button
+              id="clear-keywords-btn"
+              type="button"
+              class="hidden px-2.5 py-1 text-xs font-medium rounded-full border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors cursor-pointer"
+            >
+              Clear All
+            </button>
+          </div>
+
+          <div id="keyword-filters-body" class="hidden flex flex-wrap items-center gap-2 mt-2.5 pt-2.5 border-t border-slate-100">
+            <div id="keyword-match-mode" class="inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shrink-0" title="Choose how multiple selected keywords match">
+              <button type="button" data-match-mode="any" class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white">Any</button>
+              <button type="button" data-match-mode="all" class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900">All</button>
+            </div>
+            <div id="keyword-filters" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Video Grid (5+ columns on desktop) -->
+      <main id="video-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3"></main>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-14 bg-slate-50 border border-dashed border-slate-300 rounded-2xl">
+        <p class="text-slate-700 font-medium mb-1">No videos match your filter</p>
+        <p class="text-sm text-slate-500">Try clearing a keyword, switching playlists, or adding a new video above.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Backup & Restore Modal -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="backup-modal-title" class="text-lg font-semibold text-slate-900">Backup &amp; Restore</h2>
+        <button id="backup-close-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close backup modal">&times;</button>
+      </div>
+
+      <div id="backup-export-panel" class="space-y-3">
+        <p class="text-xs text-slate-600">
+          Copy this backup text (or name and download your <code>.json</code> file) and save it somewhere safe.
+        </p>
+        <div>
+          <label for="backup-filename" class="block text-xs font-medium text-slate-600 mb-1">File Name</label>
+          <div class="flex items-center">
+            <input
+              id="backup-filename"
+              type="text"
+              value=""
+              placeholder="YouTube Organizer Backup dd.mm.yyyy"
+              class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+            />
+            <span class="px-2.5 py-1.5 text-xs font-mono text-slate-500 bg-slate-100 border border-l-0 border-slate-300 rounded-r-lg">.json</span>
+          </div>
+        </div>
+        <textarea
+          id="backup-export-text"
+          rows="6"
+          readonly
+          class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+        ></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="copy-backup-btn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">
+            Copy Backup Text
+          </button>
+          <button id="download-backup-btn" type="button" class="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">
+            Download .json File
+          </button>
+        </div>
+        <p id="backup-copy-status" class="text-xs text-emerald-600 hidden"></p>
+      </div>
+
+      <div id="backup-import-panel" class="hidden space-y-3">
+        <p class="text-xs text-slate-600">
+          Paste your saved backup text below, or pick a <code>.json</code> backup file from your device.
+        </p>
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2">
+          <span class="text-xs font-medium text-slate-700">Import Mode:</span>
+          <div id="import-mode-toggle" class="inline-flex items-center bg-white border border-slate-200 rounded-md p-0.5">
+            <button type="button" data-import-mode="merge" class="px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors cursor-pointer bg-slate-900 text-white">Merge with Existing</button>
+            <button type="button" data-import-mode="replace" class="px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors cursor-pointer text-slate-600 hover:text-slate-900">Replace All</button>
+          </div>
+        </div>
+        <textarea
+          id="backup-import-text"
+          rows="6"
+          placeholder="Paste your backup JSON text here..."
+          class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+        ></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="choose-json-btn" type="button" class="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">
+            Choose .json File
+          </button>
+          <input id="import-input" type="file" accept=".json,application/json" class="hidden" />
+          <button id="restore-text-btn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">
+            Restore from Text
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Remove Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-sm p-6">
+      <h2 class="text-base font-semibold text-slate-900 mb-2">Remove Video?</h2>
+      <p id="delete-modal-message" class="text-sm text-slate-600 mb-5">Are you sure you want to remove this video from your organizer?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="delete-cancel-btn" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer">Cancel</button>
+        <button id="delete-confirm-btn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">Yes, Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Watch Preview Modal -->
+  <div id="player-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100">
+        <h2 id="player-title" class="text-base font-semibold text-slate-900 truncate">Video Preview</h2>
+        <button id="player-close-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close player">&times;</button>
+      </div>
+      <div class="aspect-video bg-slate-950 relative">
+        <iframe
+          id="player-iframe"
+          class="w-full h-full hidden"
+          src=""
+          title="YouTube video player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+        <div id="player-fallback" class="hidden w-full h-full flex flex-col items-center justify-center text-white/80 p-6 text-center gap-3">
+          <p class="text-sm">Preview isn't available for this link format.</p>
+          <a id="player-fallback-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg">Open on YouTube</a>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p id="player-notes" class="text-xs text-slate-600 line-clamp-2"></p>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="player-watched-btn" type="button" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer">Mark Watched</button>
+          <a id="player-external-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 text-xs font-semibold text-red-600 hover:text-red-700">Open on YouTube ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Video Modal -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold text-slate-900">Edit Video</h2>
+        <button id="edit-close-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="edit-video-form" class="space-y-3.5">
+        <div>
+          <label for="edit-title" class="block text-xs font-medium text-slate-600 mb-1">Video Title</label>
+          <input id="edit-title" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-url" class="block text-xs font-medium text-slate-600 mb-1">YouTube URL</label>
+            <input id="edit-url" type="url" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
+          </div>
+          <div>
+            <label for="edit-playlist-select" class="block text-xs font-medium text-slate-600 mb-1">Playlist / Group</label>
+            <select id="edit-playlist-select" required class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"></select>
+            <div id="edit-new-playlist-wrap" class="hidden mt-2">
+              <input id="edit-playlist-new" type="text" placeholder="New playlist name..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <label for="edit-notes" class="block text-xs font-medium text-slate-600 mb-1">Personal Notes</label>
+          <textarea id="edit-notes" rows="2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-y"></textarea>
+        </div>
+        <div>
+          <label for="edit-keywords" class="block text-xs font-medium text-slate-600 mb-1">
+            Keywords <span class="text-slate-400 font-normal">(press Enter or comma to add pills)</span>
+          </label>
+          <input id="edit-keywords" type="text" placeholder="e.g., quick, beginner" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
+          <div id="edit-draft-keywords-preview" class="flex flex-wrap items-center gap-1.5 mt-2 min-h-6"></div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="edit-cancel-btn" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'yt_organizer_videos_v1';
+
+    const DEFAULT_VIDEOS = [
+      {
+        id: 'sample-1',
+        title: 'How HTML, CSS, and JavaScript Work Together',
+        url: 'https://www.youtube.com/watch?v=gT0Lh1e3h2E',
+        playlist: 'Learning',
+        notes: 'Great beginner breakdown around 4:20 on how JavaScript updates the page.',
+        keywords: ['beginner', 'coding', 'web'],
+        watched: false
+      },
+      {
+        id: 'sample-2',
+        title: '15-Minute Garlic Butter Pasta',
+        url: 'https://www.youtube.com/watch?v=bJUiWdM__Qw',
+        playlist: 'Cooking',
+        notes: 'Save pasta water before draining so the sauce turns silky.',
+        keywords: ['quick', 'dinner', 'pasta'],
+        watched: false
+      },
+      {
+        id: 'sample-3',
+        title: 'Lo-Fi Beats for Deep Focus',
+        url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+        playlist: 'Music',
+        notes: 'Good background stream for afternoon study sessions.',
+        keywords: ['focus', 'study'],
+        watched: true
+      }
+    ];
+
+    let videos = loadVideos();
+    let activePlaylist = 'All';
+    let selectedKeywords = [];
+    let keywordMatchMode = 'any';
+    let sortBy = 'newest';
+    let searchQuery = '';
+    let searchMatchMode = 'any';
+    let draftKeywords = [];
+    let editingVideoId = null;
+    let editDraftKeywords = [];
+    let previewVideoId = null;
+    let pendingDeleteId = null;
+    let importMode = 'merge';
+    let isAddSectionExpanded = false;
+    let isKeywordsExpanded = false;
+    let deferredInstallPrompt = null;
+
+    const installPwaBtn = document.getElementById('install-pwa-btn');
+    const toggleAddSectionBtn = document.getElementById('toggle-add-section-btn');
+    const toggleAddChevron = document.getElementById('toggle-add-chevron');
+    const addSectionHint = document.getElementById('add-section-hint');
+    const addVideoBody = document.getElementById('add-video-body');
+    const formEl = document.getElementById('add-video-form');
+    const titleInput = document.getElementById('video-title');
+    const urlInput = document.getElementById('video-url');
+    const pasteUrlBtn = document.getElementById('paste-url-btn');
+    const playlistSelect = document.getElementById('video-playlist-select');
+    const newPlaylistWrapEl = document.getElementById('new-playlist-wrap');
+    const newPlaylistInput = document.getElementById('video-playlist-new');
+    const notesInput = document.getElementById('video-notes');
+    const keywordsInput = document.getElementById('video-keywords');
+    const draftPreviewEl = document.getElementById('draft-keywords-preview');
+    const feedbackEl = document.getElementById('form-feedback');
+    const filtersEl = document.getElementById('playlist-filters');
+    const toggleKeywordsBtn = document.getElementById('toggle-keywords-btn');
+    const toggleKeywordsChevron = document.getElementById('toggle-keywords-chevron');
+    const keywordsSummaryBadge = document.getElementById('keywords-summary-badge');
+    const keywordFiltersBody = document.getElementById('keyword-filters-body');
+    const keywordFiltersEl = document.getElementById('keyword-filters');
+    const keywordFiltersWrapEl = document.getElementById('keyword-filters-wrap');
+    const keywordMatchModeEl = document.getElementById('keyword-match-mode');
+    const clearKeywordsBtn = document.getElementById('clear-keywords-btn');
+    const sortSelect = document.getElementById('sort-select');
+    const searchInput = document.getElementById('search-input');
+    const searchMatchModeEl = document.getElementById('search-match-mode');
+    const gridEl = document.getElementById('video-grid');
+    const emptyEl = document.getElementById('empty-state');
+    const countEl = document.getElementById('video-count');
+    const exportBtn = document.getElementById('export-btn');
+    const openImportBtn = document.getElementById('open-import-btn');
+    const chooseJsonBtn = document.getElementById('choose-json-btn');
+    const importInput = document.getElementById('import-input');
+    const backupFeedbackEl = document.getElementById('backup-feedback');
+    const backupModalEl = document.getElementById('backup-modal');
+    const backupModalTitleEl = document.getElementById('backup-modal-title');
+    const backupCloseBtn = document.getElementById('backup-close-btn');
+    const backupExportPanel = document.getElementById('backup-export-panel');
+    const backupImportPanel = document.getElementById('backup-import-panel');
+    const backupFilenameInput = document.getElementById('backup-filename');
+    const backupExportText = document.getElementById('backup-export-text');
+    const backupImportText = document.getElementById('backup-import-text');
+    const copyBackupBtn = document.getElementById('copy-backup-btn');
+    const downloadBackupBtn = document.getElementById('download-backup-btn');
+    const backupCopyStatus = document.getElementById('backup-copy-status');
+    const restoreTextBtn = document.getElementById('restore-text-btn');
+    const importModeToggleEl = document.getElementById('import-mode-toggle');
+    const editModalEl = document.getElementById('edit-modal');
+    const editFormEl = document.getElementById('edit-video-form');
+    const editTitleInput = document.getElementById('edit-title');
+    const editUrlInput = document.getElementById('edit-url');
+    const editPlaylistSelect = document.getElementById('edit-playlist-select');
+    const editNewPlaylistWrapEl = document.getElementById('edit-new-playlist-wrap');
+    const editNewPlaylistInput = document.getElementById('edit-playlist-new');
+    const editNotesInput = document.getElementById('edit-notes');
+    const editKeywordsInput = document.getElementById('edit-keywords');
+    const editDraftPreviewEl = document.getElementById('edit-draft-keywords-preview');
+    const editCloseBtn = document.getElementById('edit-close-btn');
+    const editCancelBtn = document.getElementById('edit-cancel-btn');
+    const playerModalEl = document.getElementById('player-modal');
+    const playerTitleEl = document.getElementById('player-title');
+    const playerIframeEl = document.getElementById('player-iframe');
+    const playerFallbackEl = document.getElementById('player-fallback');
+    const playerFallbackLinkEl = document.getElementById('player-fallback-link');
+    const playerNotesEl = document.getElementById('player-notes');
+    const playerWatchedBtn = document.getElementById('player-watched-btn');
+    const playerExternalLinkEl = document.getElementById('player-external-link');
+    const playerCloseBtn = document.getElementById('player-close-btn');
+    const deleteModalEl = document.getElementById('delete-modal');
+    const deleteModalMsgEl = document.getElementById('delete-modal-message');
+    const deleteCancelBtn = document.getElementById('delete-cancel-btn');
+    const deleteConfirmBtn = document.getElementById('delete-confirm-btn');
+
+    function setAddSectionExpanded(expanded) {
+      isAddSectionExpanded = Boolean(expanded);
+      addVideoBody.classList.toggle('hidden', !isAddSectionExpanded);
+      toggleAddSectionBtn.setAttribute('aria-expanded', String(isAddSectionExpanded));
+      toggleAddChevron.classList.toggle('rotate-180', isAddSectionExpanded);
+      addSectionHint.textContent = isAddSectionExpanded ? '(click to collapse)' : '(click to expand)';
+    }
+
+    toggleAddSectionBtn.addEventListener('click', () => {
+      setAddSectionExpanded(!isAddSectionExpanded);
+    });
+
+    function setKeywordsExpanded(expanded) {
+      isKeywordsExpanded = Boolean(expanded);
+      keywordFiltersBody.classList.toggle('hidden', !isKeywordsExpanded);
+      toggleKeywordsBtn.setAttribute('aria-expanded', String(isKeywordsExpanded));
+      toggleKeywordsChevron.classList.toggle('rotate-180', isKeywordsExpanded);
+    }
+
+    toggleKeywordsBtn.addEventListener('click', () => {
+      setKeywordsExpanded(!isKeywordsExpanded);
+    });
+
+    function getDefaultBackupFilename() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `YouTube Organizer Backup ${dd}.${mm}.${yyyy}`;
+    }
+
+    function normalizeVideo(video) {
+      return {
+        id: video.id || 'vid-' + Date.now(),
+        title: video.title || 'Untitled Video',
+        url: video.url || '',
+        playlist: video.playlist || 'General',
+        notes: typeof video.notes === 'string' ? video.notes : '',
+        keywords: Array.isArray(video.keywords) ? video.keywords : [],
+        watched: Boolean(video.watched),
+        pinned: Boolean(video.pinned)
+      };
+    }
+
+    function loadVideos() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed.map(normalizeVideo);
+        }
+      } catch (err) {
+        // Ignore storage errors in restricted environments
+      }
+      return DEFAULT_VIDEOS.map(normalizeVideo);
+    }
+
+    function saveVideos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(videos));
+      } catch (err) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function extractFirstUrl(rawText) {
+      if (!rawText) return '';
+      const match = String(rawText).match(/https?:\/\/[^\s"'<>]+/i);
+      return match ? match[0] : String(rawText).trim();
+    }
+
+    function extractYouTubeId(url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.hostname.includes('youtu.be')) {
+          return parsed.pathname.slice(1).split('/')[0];
+        }
+        if (parsed.searchParams.has('v')) {
+          return parsed.searchParams.get('v');
+        }
+        const parts = parsed.pathname.split('/');
+        const shortsIndex = parts.indexOf('shorts');
+        if (shortsIndex !== -1 && parts[shortsIndex + 1]) {
+          return parts[shortsIndex + 1];
+        }
+        const liveIndex = parts.indexOf('live');
+        if (liveIndex !== -1 && parts[liveIndex + 1]) {
+          return parts[liveIndex + 1];
+        }
+      } catch (err) {
+        return null;
+      }
+      return null;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = String(text);
+      return div.innerHTML;
+    }
+
+    function parseKeywordsInto(raw, targetArray) {
+      const parts = raw
+        .split(',')
+        .map((k) => k.trim().toLowerCase().replace(/^#/, ''))
+        .filter(Boolean);
+
+      parts.forEach((kw) => {
+        if (!targetArray.includes(kw)) {
+          targetArray.push(kw);
+        }
+      });
+    }
+
+    function renderKeywordPreview(list, inputEl, containerEl, attrName) {
+      const pendingText = inputEl.value.trim().toLowerCase().replace(/^#/, '');
+      const previewList = [...list];
+      if (pendingText && !previewList.includes(pendingText)) {
+        previewList.push(pendingText);
+      }
+
+      if (previewList.length === 0) {
+        containerEl.innerHTML = '<span class="text-xs text-slate-400">Your keyword pills will appear here as you type.</span>';
+        return;
+      }
+
+      containerEl.innerHTML = previewList
+        .map((kw, index) => {
+          const isCommitted = index < list.length;
+          return `
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full ${
+              isCommitted ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-slate-100 text-slate-600 border border-dashed border-slate-300'
+            }">
+              #${escapeHtml(kw)}
+              ${
+                isCommitted
+                  ? `<button type="button" ${attrName}="${escapeHtml(kw)}" class="text-red-400 hover:text-red-700 cursor-pointer leading-none" aria-label="Remove keyword">&times;</button>`
+                  : ''
+              }
+            </span>
+          `;
+        })
+        .join('');
+    }
+
+    function addDraftKeywordsFromString(raw) {
+      parseKeywordsInto(raw, draftKeywords);
+    }
+
+    function renderDraftKeywords() {
+      renderKeywordPreview(draftKeywords, keywordsInput, draftPreviewEl, 'data-remove-draft');
+    }
+
+    function renderEditDraftKeywords() {
+      renderKeywordPreview(editDraftKeywords, editKeywordsInput, editDraftPreviewEl, 'data-remove-edit-draft');
+    }
+
+    function showBackupFeedback(message, isError = false) {
+      backupFeedbackEl.textContent = message;
+      backupFeedbackEl.className = `text-xs font-medium mb-4 ${isError ? 'text-red-600' : 'text-emerald-600'}`;
+      backupFeedbackEl.classList.remove('hidden');
+      setTimeout(() => backupFeedbackEl.classList.add('hidden'), 3500);
+    }
+
+    const NEW_PLAYLIST_VALUE = '__new__';
+
+    function getExistingPlaylists() {
+      return [...new Set(videos.map((v) => v.playlist).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: 'base' })
+      );
+    }
+
+    function populatePlaylistSelect(selectEl, selectedValue) {
+      const playlists = getExistingPlaylists();
+      const optionsMarkup = playlists
+        .map((pl) => `<option value="${escapeHtml(pl)}">${escapeHtml(pl)}</option>`)
+        .join('');
+      selectEl.innerHTML =
+        `<option value="${NEW_PLAYLIST_VALUE}">+ Create new playlist...</option>` +
+        optionsMarkup;
+
+      if (selectedValue && playlists.includes(selectedValue)) {
+        selectEl.value = selectedValue;
+      } else if (playlists.length > 0 && !selectedValue) {
+        selectEl.value = playlists[0];
+      } else {
+        selectEl.value = NEW_PLAYLIST_VALUE;
+      }
+    }
+
+    function syncNewPlaylistVisibility(selectEl, wrapEl, inputEl) {
+      const isNew = selectEl.value === NEW_PLAYLIST_VALUE;
+      wrapEl.classList.toggle('hidden', !isNew);
+      inputEl.required = isNew;
+      if (!isNew) inputEl.value = '';
+    }
+
+    function openEditModal(videoId) {
+      const video = videos.find((v) => v.id === videoId);
+      if (!video) return;
+      editingVideoId = video.id;
+      editTitleInput.value = video.title;
+      editUrlInput.value = video.url;
+      populatePlaylistSelect(editPlaylistSelect, video.playlist);
+      syncNewPlaylistVisibility(editPlaylistSelect, editNewPlaylistWrapEl, editNewPlaylistInput);
+      editNotesInput.value = video.notes || '';
+      editKeywordsInput.value = '';
+      editDraftKeywords = [...(video.keywords || [])];
+      renderEditDraftKeywords();
+      editModalEl.classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      editingVideoId = null;
+      editDraftKeywords = [];
+      editModalEl.classList.add('hidden');
+    }
+
+    function syncPlayerWatchedButton(video) {
+      playerWatchedBtn.textContent = video.watched ? 'Watched ✓' : 'Mark Watched';
+      playerWatchedBtn.className = video.watched
+        ? 'px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+        : 'px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+    }
+
+    function openPlayerModal(videoId) {
+      const video = videos.find((v) => v.id === videoId);
+      if (!video) return;
+      previewVideoId = video.id;
+      playerTitleEl.textContent = video.title;
+      playerNotesEl.textContent = video.notes ? video.notes : 'No personal notes saved for this video.';
+      playerExternalLinkEl.href = video.url;
+      playerFallbackLinkEl.href = video.url;
+      syncPlayerWatchedButton(video);
+
+      const ytId = extractYouTubeId(video.url);
+      if (ytId) {
+        playerIframeEl.src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1`;
+        playerIframeEl.classList.remove('hidden');
+        playerFallbackEl.classList.add('hidden');
+      } else {
+        playerIframeEl.src = '';
+        playerIframeEl.classList.add('hidden');
+        playerFallbackEl.classList.remove('hidden');
+      }
+      playerModalEl.classList.remove('hidden');
+    }
+
+    function closePlayerModal() {
+      previewVideoId = null;
+      playerIframeEl.src = '';
+      playerModalEl.classList.add('hidden');
+    }
+
+    function openDeleteModal(videoId) {
+      const video = videos.find((v) => v.id === videoId);
+      if (!video) return;
+      pendingDeleteId = video.id;
+      deleteModalMsgEl.textContent = `Are you sure you want to remove "${video.title}"?`;
+      deleteModalEl.classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      deleteModalEl.classList.add('hidden');
+    }
+
+    function renderFilters() {
+      const prevAddSelection = playlistSelect.value;
+      populatePlaylistSelect(playlistSelect, prevAddSelection && prevAddSelection !== NEW_PLAYLIST_VALUE ? prevAddSelection : undefined);
+      syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
+
+      const playlists = ['All', ...getExistingPlaylists()];
+      if (!playlists.includes(activePlaylist)) {
+        activePlaylist = 'All';
+      }
+
+      filtersEl.innerHTML = playlists
+        .map((playlist) => {
+          const isActive = playlist === activePlaylist;
+          const classes = isActive
+            ? 'bg-slate-900 text-white border-slate-900'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+          return `<button type="button" data-playlist="${escapeHtml(playlist)}" class="px-3.5 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer ${classes}">${escapeHtml(playlist)}</button>`;
+        })
+        .join('');
+
+      const allKeywords = [...new Set(videos.flatMap((v) => v.keywords || []))].sort();
+      selectedKeywords = selectedKeywords.filter((kw) => allKeywords.includes(kw));
+
+      keywordMatchModeEl.querySelectorAll('button[data-match-mode]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-match-mode') === keywordMatchMode;
+        btn.className = isActive
+          ? 'px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white'
+          : 'px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+
+      searchMatchModeEl.querySelectorAll('button[data-search-mode]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-search-mode') === searchMatchMode;
+        btn.className = isActive
+          ? 'px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white'
+          : 'px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+
+      if (selectedKeywords.length > 0) {
+        keywordsSummaryBadge.textContent = `(${selectedKeywords.length} active of ${allKeywords.length})`;
+        keywordsSummaryBadge.className = 'text-[11px] text-red-600 font-semibold';
+        clearKeywordsBtn.classList.remove('hidden');
+      } else {
+        keywordsSummaryBadge.textContent = `(${allKeywords.length})`;
+        keywordsSummaryBadge.className = 'text-[11px] text-slate-400 font-normal';
+        clearKeywordsBtn.classList.add('hidden');
+      }
+
+      if (allKeywords.length === 0) {
+        keywordFiltersWrapEl.classList.add('hidden');
+      } else {
+        keywordFiltersWrapEl.classList.remove('hidden');
+        keywordFiltersEl.innerHTML = allKeywords
+          .map((kw) => {
+            const isActive = selectedKeywords.includes(kw);
+            const classes = isActive
+              ? 'bg-red-600 text-white border-red-600'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+            return `<button type="button" data-keyword="${escapeHtml(kw)}" class="px-2.5 py-1 text-xs font-medium rounded-full border transition-colors cursor-pointer ${classes}">#${escapeHtml(kw)}</button>`;
+          })
+          .join('');
+      }
+    }
+
+    function renderVideos() {
+      countEl.textContent = String(videos.length);
+      renderFilters();
+
+      const filtered = videos.filter((video) => {
+        const matchesPlaylist = activePlaylist === 'All' || video.playlist === activePlaylist;
+        const videoKeywords = video.keywords || [];
+        const matchesKeyword =
+          selectedKeywords.length === 0 ||
+          (keywordMatchMode === 'all'
+            ? selectedKeywords.every((kw) => videoKeywords.includes(kw))
+            : selectedKeywords.some((kw) => videoKeywords.includes(kw)));
+
+        const searchTerms = searchQuery
+          .split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean);
+
+        const matchesTerm = (term) =>
+          video.title.toLowerCase().includes(term) ||
+          video.playlist.toLowerCase().includes(term) ||
+          video.notes.toLowerCase().includes(term) ||
+          videoKeywords.some((kw) => kw.toLowerCase().includes(term));
+
+        const matchesSearch =
+          searchTerms.length === 0 ||
+          (searchMatchMode === 'all'
+            ? searchTerms.every(matchesTerm)
+            : searchTerms.some(matchesTerm));
+
+        return matchesPlaylist && matchesKeyword && matchesSearch;
+      });
+
+      const sorted = filtered
+        .map((video, idx) => ({ video, idx }))
+        .sort((a, b) => {
+          if (a.video.pinned !== b.video.pinned) {
+            return a.video.pinned ? -1 : 1;
+          }
+          if (sortBy === 'oldest') return b.idx - a.idx;
+          if (sortBy === 'title-asc') {
+            return a.video.title.localeCompare(b.video.title, undefined, { sensitivity: 'base' });
+          }
+          if (sortBy === 'title-desc') {
+            return b.video.title.localeCompare(a.video.title, undefined, { sensitivity: 'base' });
+          }
+          return a.idx - b.idx;
+        })
+        .map((item) => item.video);
+
+      if (sorted.length === 0) {
+        gridEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      gridEl.innerHTML = sorted
+        .map((video) => {
+          const ytId = extractYouTubeId(video.url);
+          const thumbUrl = ytId ? `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/mqdefault.jpg` : '';
+          const thumbMarkup = thumbUrl
+            ? `<img src="${thumbUrl}" alt="${escapeHtml(video.title)}" class="w-full h-full object-cover ${video.watched ? 'opacity-65' : ''}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+               <div class="hidden w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center text-white/80">
+                 <svg class="w-10 h-10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+               </div>`
+            : `<div class="w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center text-white/80">
+                 <svg class="w-10 h-10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+               </div>`;
+
+          const keywordsMarkup =
+            video.keywords && video.keywords.length > 0
+              ? `<div class="flex flex-wrap gap-1">
+                  ${video.keywords
+                    .map(
+                      (kw) =>
+                        `<button type="button" data-card-keyword="${escapeHtml(kw)}" class="px-1.5 py-0.5 text-[10px] font-medium rounded-full transition-colors cursor-pointer ${
+                          selectedKeywords.includes(kw)
+                            ? 'bg-red-600 text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-700'
+                        }">#${escapeHtml(kw)}</button>`
+                    )
+                    .join('')}
+                </div>`
+              : '';
+
+          const notesMarkup = video.notes
+            ? `<p class="text-[11px] text-slate-600 bg-slate-50 border border-slate-100 rounded-md p-1.5 leading-snug line-clamp-2">${escapeHtml(video.notes)}</p>`
+            : '';
+
+          const watchedBtnClasses = video.watched
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+
+          const pinBtnClasses = video.pinned
+            ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+            : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100';
+
+          return `
+            <article class="bg-white border ${video.pinned ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200'} rounded-xl overflow-hidden shadow-xs flex flex-col">
+              <div data-preview-id="${escapeHtml(video.id)}" role="button" tabindex="0" class="aspect-video bg-slate-900 relative overflow-hidden group cursor-pointer" title="Click to preview video">
+                ${thumbMarkup}
+                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center pointer-events-none">
+                  <span class="opacity-0 group-hover:opacity-100 transition-opacity px-2.5 py-0.5 rounded-full bg-black/80 text-white text-[11px] font-medium">Preview</span>
+                </div>
+                <span class="absolute top-1.5 left-1.5 px-2 py-0.5 text-[10px] font-medium bg-black/75 text-white rounded-full max-w-[65%] truncate">
+                  ${escapeHtml(video.playlist)}
+                </span>
+                <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+                  ${
+                    video.pinned
+                      ? '<span class="px-1.5 py-0.5 text-[10px] font-medium bg-amber-500 text-white rounded-full">Pin</span>'
+                      : ''
+                  }
+                  ${
+                    video.watched
+                      ? '<span class="px-1.5 py-0.5 text-[10px] font-medium bg-emerald-600 text-white rounded-full">✓</span>'
+                      : ''
+                  }
+                </div>
+              </div>
+              <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                <div class="space-y-1.5">
+                  <h3 class="font-semibold text-xs text-slate-900 leading-snug line-clamp-2">
+                    ${escapeHtml(video.title)}
+                  </h3>
+                  ${notesMarkup}
+                  ${keywordsMarkup}
+                </div>
+                <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1">
+                  <a
+                    href="${escapeHtml(video.url)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-0.5 text-[11px] font-semibold text-red-600 hover:text-red-700"
+                  >
+                    Watch
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M7 17 17 7"></path>
+                      <path d="M7 7h10v10"></path>
+                    </svg>
+                  </a>
+                  <div class="flex flex-wrap items-center gap-1">
+                    <button
+                      type="button"
+                      data-toggle-pin="${escapeHtml(video.id)}"
+                      class="px-1.5 py-0.5 text-[10px] font-medium rounded-full border transition-colors cursor-pointer ${pinBtnClasses}"
+                    >
+                      ${video.pinned ? 'Pinned' : 'Pin'}
+                    </button>
+                    <button
+                      type="button"
+                      data-toggle-watched="${escapeHtml(video.id)}"
+                      class="px-1.5 py-0.5 text-[10px] font-medium rounded-full border transition-colors cursor-pointer ${watchedBtnClasses}"
+                    >
+                      ${video.watched ? 'Watched ✓' : 'Watch ✓'}
+                    </button>
+                    <button
+                      type="button"
+                      data-edit-id="${escapeHtml(video.id)}"
+                      class="text-[10px] text-slate-500 hover:text-slate-900 transition-colors cursor-pointer px-1"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      data-delete-id="${escapeHtml(video.id)}"
+                      class="text-[10px] text-slate-400 hover:text-red-600 transition-colors cursor-pointer px-1"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    keywordsInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ',') {
+        event.preventDefault();
+        addDraftKeywordsFromString(keywordsInput.value);
+        keywordsInput.value = '';
+        renderDraftKeywords();
+      }
+    });
+
+    keywordsInput.addEventListener('input', () => {
+      if (keywordsInput.value.includes(',')) {
+        addDraftKeywordsFromString(keywordsInput.value);
+        keywordsInput.value = '';
+      }
+      renderDraftKeywords();
+    });
+
+    draftPreviewEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-remove-draft]');
+      if (!btn) return;
+      const toRemove = btn.getAttribute('data-remove-draft');
+      draftKeywords = draftKeywords.filter((kw) => kw !== toRemove);
+      renderDraftKeywords();
+    });
+
+    formEl.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const title = titleInput.value.trim();
+      const url = urlInput.value.trim();
+      const playlist =
+        playlistSelect.value === NEW_PLAYLIST_VALUE
+          ? newPlaylistInput.value.trim()
+          : playlistSelect.value.trim();
+      const notes = notesInput.value.trim();
+
+      if (keywordsInput.value.trim()) {
+        addDraftKeywordsFromString(keywordsInput.value);
+        keywordsInput.value = '';
+      }
+
+      if (!title || !url || !playlist) return;
+
+      videos.unshift({
+        id: 'vid-' + Date.now(),
+        title,
+        url,
+        playlist,
+        notes,
+        keywords: [...draftKeywords],
+        watched: false,
+        pinned: false
+      });
+
+      draftKeywords = [];
+      renderDraftKeywords();
+      saveVideos();
+      activePlaylist = 'All';
+      selectedKeywords = [];
+      renderVideos();
+      formEl.reset();
+      populatePlaylistSelect(playlistSelect, playlist);
+      syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
+
+      feedbackEl.textContent = `Saved "${title}" to ${playlist}!`;
+      feedbackEl.className = 'text-xs text-emerald-600';
+      feedbackEl.classList.remove('hidden');
+      setTimeout(() => feedbackEl.classList.add('hidden'), 2500);
+    });
+
+    filtersEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-playlist]');
+      if (!btn) return;
+      activePlaylist = btn.getAttribute('data-playlist');
+      renderVideos();
+    });
+
+    function toggleKeyword(kw) {
+      if (selectedKeywords.includes(kw)) {
+        selectedKeywords = selectedKeywords.filter((item) => item !== kw);
+      } else {
+        selectedKeywords = [...selectedKeywords, kw];
+      }
+    }
+
+    clearKeywordsBtn.addEventListener('click', () => {
+      if (selectedKeywords.length === 0) return;
+      selectedKeywords = [];
+      renderVideos();
+    });
+
+    keywordFiltersEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-keyword]');
+      if (!btn) return;
+      toggleKeyword(btn.getAttribute('data-keyword'));
+      renderVideos();
+    });
+
+    keywordMatchModeEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-match-mode]');
+      if (!btn) return;
+      keywordMatchMode = btn.getAttribute('data-match-mode');
+      renderVideos();
+    });
+
+    sortSelect.addEventListener('change', (event) => {
+      sortBy = event.target.value;
+      renderVideos();
+    });
+
+    searchInput.addEventListener('input', (event) => {
+      searchQuery = event.target.value;
+      renderVideos();
+    });
+
+    searchMatchModeEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-search-mode]');
+      if (!btn) return;
+      searchMatchMode = btn.getAttribute('data-search-mode');
+      renderVideos();
+    });
+
+    gridEl.addEventListener('click', (event) => {
+      const keywordBtn = event.target.closest('button[data-card-keyword]');
+      if (keywordBtn) {
+        toggleKeyword(keywordBtn.getAttribute('data-card-keyword'));
+        renderVideos();
+        return;
+      }
+
+      const pinBtn = event.target.closest('button[data-toggle-pin]');
+      if (pinBtn) {
+        const idToPin = pinBtn.getAttribute('data-toggle-pin');
+        videos = videos.map((v) => (v.id === idToPin ? { ...v, pinned: !v.pinned } : v));
+        saveVideos();
+        renderVideos();
+        return;
+      }
+
+      const toggleBtn = event.target.closest('button[data-toggle-watched]');
+      if (toggleBtn) {
+        const idToToggle = toggleBtn.getAttribute('data-toggle-watched');
+        videos = videos.map((v) => (v.id === idToToggle ? { ...v, watched: !v.watched } : v));
+        saveVideos();
+        renderVideos();
+        return;
+      }
+
+      const previewEl = event.target.closest('[data-preview-id]');
+      if (previewEl) {
+        openPlayerModal(previewEl.getAttribute('data-preview-id'));
+        return;
+      }
+
+      const editBtn = event.target.closest('button[data-edit-id]');
+      if (editBtn) {
+        openEditModal(editBtn.getAttribute('data-edit-id'));
+        return;
+      }
+
+      const deleteBtn = event.target.closest('button[data-delete-id]');
+      if (deleteBtn) {
+        openDeleteModal(deleteBtn.getAttribute('data-delete-id'));
+      }
+    });
+
+    editKeywordsInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ',') {
+        event.preventDefault();
+        parseKeywordsInto(editKeywordsInput.value, editDraftKeywords);
+        editKeywordsInput.value = '';
+        renderEditDraftKeywords();
+      }
+    });
+
+    editKeywordsInput.addEventListener('input', () => {
+      if (editKeywordsInput.value.includes(',')) {
+        parseKeywordsInto(editKeywordsInput.value, editDraftKeywords);
+        editKeywordsInput.value = '';
+      }
+      renderEditDraftKeywords();
+    });
+
+    editDraftPreviewEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-remove-edit-draft]');
+      if (!btn) return;
+      const toRemove = btn.getAttribute('data-remove-edit-draft');
+      editDraftKeywords = editDraftKeywords.filter((kw) => kw !== toRemove);
+      renderEditDraftKeywords();
+    });
+
+    editFormEl.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!editingVideoId) return;
+
+      if (editKeywordsInput.value.trim()) {
+        parseKeywordsInto(editKeywordsInput.value, editDraftKeywords);
+        editKeywordsInput.value = '';
+      }
+
+      const updatedTitle = editTitleInput.value.trim();
+      const updatedUrl = editUrlInput.value.trim();
+      const updatedPlaylist =
+        editPlaylistSelect.value === NEW_PLAYLIST_VALUE
+          ? editNewPlaylistInput.value.trim()
+          : editPlaylistSelect.value.trim();
+      const updatedNotes = editNotesInput.value.trim();
+
+      if (!updatedTitle || !updatedUrl || !updatedPlaylist) return;
+
+      videos = videos.map((v) =>
+        v.id === editingVideoId
+          ? {
+              ...v,
+              title: updatedTitle,
+              url: updatedUrl,
+              playlist: updatedPlaylist,
+              notes: updatedNotes,
+              keywords: [...editDraftKeywords]
+            }
+          : v
+      );
+
+      saveVideos();
+      closeEditModal();
+      renderVideos();
+    });
+
+    playlistSelect.addEventListener('change', () => {
+      syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
+      if (playlistSelect.value === NEW_PLAYLIST_VALUE) newPlaylistInput.focus();
+    });
+
+    editPlaylistSelect.addEventListener('change', () => {
+      syncNewPlaylistVisibility(editPlaylistSelect, editNewPlaylistWrapEl, editNewPlaylistInput);
+      if (editPlaylistSelect.value === NEW_PLAYLIST_VALUE) editNewPlaylistInput.focus();
+    });
+
+    editCloseBtn.addEventListener('click', closeEditModal);
+    editCancelBtn.addEventListener('click', closeEditModal);
+    editModalEl.addEventListener('click', (event) => {
+      if (event.target === editModalEl) closeEditModal();
+    });
+
+    playerWatchedBtn.addEventListener('click', () => {
+      if (!previewVideoId) return;
+      videos = videos.map((v) => (v.id === previewVideoId ? { ...v, watched: !v.watched } : v));
+      const updated = videos.find((v) => v.id === previewVideoId);
+      if (updated) syncPlayerWatchedButton(updated);
+      saveVideos();
+      renderVideos();
+    });
+
+    playerCloseBtn.addEventListener('click', closePlayerModal);
+    playerModalEl.addEventListener('click', (event) => {
+      if (event.target === playerModalEl) closePlayerModal();
+    });
+
+    deleteCancelBtn.addEventListener('click', closeDeleteModal);
+    deleteModalEl.addEventListener('click', (event) => {
+      if (event.target === deleteModalEl) closeDeleteModal();
+    });
+    deleteConfirmBtn.addEventListener('click', () => {
+      if (!pendingDeleteId) return;
+      videos = videos.filter((v) => v.id !== pendingDeleteId);
+      saveVideos();
+      closeDeleteModal();
+      renderVideos();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (!editModalEl.classList.contains('hidden')) closeEditModal();
+        if (!playerModalEl.classList.contains('hidden')) closePlayerModal();
+        if (!deleteModalEl.classList.contains('hidden')) closeDeleteModal();
+        if (!backupModalEl.classList.contains('hidden')) closeBackupModal();
+      }
+    });
+
+    function closeBackupModal() {
+      backupModalEl.classList.add('hidden');
+      backupCopyStatus.classList.add('hidden');
+    }
+
+    function syncImportModeUI() {
+      importModeToggleEl.querySelectorAll('button[data-import-mode]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-import-mode') === importMode;
+        btn.className = isActive
+          ? 'px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors cursor-pointer bg-slate-900 text-white'
+          : 'px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+    }
+
+    function normalizeUrlKey(url) {
+      const ytId = extractYouTubeId(url);
+      if (ytId) return 'yt:' + ytId;
+      return String(url || '').trim().toLowerCase();
+    }
+
+    function importVideosFromJsonString(jsonText) {
+      try {
+        const parsed = JSON.parse(String(jsonText));
+        if (!Array.isArray(parsed)) {
+          showBackupFeedback('Invalid backup: expected a list of videos.', true);
+          return false;
+        }
+        const incoming = parsed.map(normalizeVideo);
+
+        if (importMode === 'replace') {
+          videos = incoming;
+          saveVideos();
+          activePlaylist = 'All';
+          selectedKeywords = [];
+          renderVideos();
+          closeBackupModal();
+          showBackupFeedback(`Replaced library with ${videos.length} videos from backup!`);
+          return true;
+        }
+
+        let addedCount = 0;
+        let existingCount = 0;
+        const merged = [...videos];
+
+        incoming.forEach((item) => {
+          const itemUrlKey = normalizeUrlKey(item.url);
+          const matchIndex = merged.findIndex(
+            (existing) =>
+              existing.id === item.id ||
+              (itemUrlKey && normalizeUrlKey(existing.url) === itemUrlKey)
+          );
+
+          if (matchIndex === -1) {
+            merged.unshift(item);
+            addedCount += 1;
+          } else {
+            existingCount += 1;
+            const current = merged[matchIndex];
+            const combinedKeywords = [...new Set([...(current.keywords || []), ...(item.keywords || [])])];
+            merged[matchIndex] = {
+              ...current,
+              notes: current.notes || item.notes || '',
+              keywords: combinedKeywords,
+              watched: Boolean(current.watched || item.watched),
+              pinned: Boolean(current.pinned || item.pinned)
+            };
+          }
+        });
+
+        videos = merged;
+        saveVideos();
+        activePlaylist = 'All';
+        selectedKeywords = [];
+        renderVideos();
+        closeBackupModal();
+        showBackupFeedback(
+          `Merged! Added ${addedCount} new video${addedCount === 1 ? '' : 's'} (${existingCount} already in library).`
+        );
+        return true;
+      } catch (err) {
+        showBackupFeedback('Could not read that backup text/file. Please check that it is valid JSON.', true);
+        return false;
+      }
+    }
+
+    exportBtn.addEventListener('click', () => {
+      backupModalTitleEl.textContent = 'Export Backup';
+      backupFilenameInput.value = getDefaultBackupFilename();
+      backupExportText.value = JSON.stringify(videos, null, 2);
+      backupExportPanel.classList.remove('hidden');
+      backupImportPanel.classList.add('hidden');
+      backupCopyStatus.classList.add('hidden');
+      backupModalEl.classList.remove('hidden');
+      backupFilenameInput.focus();
+      backupFilenameInput.select();
+    });
+
+    importModeToggleEl.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-import-mode]');
+      if (!btn) return;
+      importMode = btn.getAttribute('data-import-mode');
+      syncImportModeUI();
+    });
+
+    openImportBtn.addEventListener('click', () => {
+      backupModalTitleEl.textContent = 'Import Backup';
+      backupImportText.value = '';
+      syncImportModeUI();
+      backupImportPanel.classList.remove('hidden');
+      backupExportPanel.classList.add('hidden');
+      backupModalEl.classList.remove('hidden');
+    });
+
+    chooseJsonBtn.addEventListener('click', () => {
+      importInput.value = '';
+      importInput.click();
+    });
+
+    backupCloseBtn.addEventListener('click', closeBackupModal);
+    backupModalEl.addEventListener('click', (event) => {
+      if (event.target === backupModalEl) closeBackupModal();
+    });
+
+    copyBackupBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(backupExportText.value);
+        } else {
+          throw new Error('Clipboard API unavailable');
+        }
+      } catch (err) {
+        backupExportText.select();
+        document.execCommand('copy');
+      }
+      backupCopyStatus.textContent = 'Copied backup text to your clipboard!';
+      backupCopyStatus.classList.remove('hidden');
+    });
+
+    function getExportFilename() {
+      const raw = (backupFilenameInput.value || '')
+        .trim()
+        .replace(/\.json$/i, '')
+        .replace(/[\/:*?"<>|]/g, '-');
+      const base = raw || getDefaultBackupFilename();
+      return `${base}.json`;
+    }
+
+    downloadBackupBtn.addEventListener('click', async () => {
+      const jsonText = backupExportText.value;
+      const filename = getExportFilename();
+      const blob = new Blob([jsonText], { type: 'application/json' });
+
+      try {
+        if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+          const file = new File([blob], filename, { type: 'application/json' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'YouTube Organizer Backup' });
+            closeBackupModal();
+            showBackupFeedback('Backup shared — check your chosen folder or Files app.');
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      closeBackupModal();
+      showBackupFeedback('Download triggered (check Files → Downloads). If blocked in preview, use "Copy Backup Text".');
+    });
+
+    restoreTextBtn.addEventListener('click', () => {
+      const raw = backupImportText.value.trim();
+      if (!raw) {
+        showBackupFeedback('Paste your backup text first, or choose a .json file.', true);
+        return;
+      }
+      importVideosFromJsonString(raw);
+    });
+
+    importInput.addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        importVideosFromJsonString(reader.result);
+        importInput.value = '';
+      };
+      reader.onerror = () => {
+        importInput.value = '';
+        showBackupFeedback('Could not read the selected file.', true);
+      };
+      reader.readAsText(file);
+    });
+
+    function showFormFeedback(message, isError = false) {
+      feedbackEl.textContent = message;
+      feedbackEl.className = `text-xs ${isError ? 'text-amber-600' : 'text-emerald-600'}`;
+      feedbackEl.classList.remove('hidden');
+      setTimeout(() => feedbackEl.classList.add('hidden'), 3500);
+    }
+
+    function applyQueryPrefill() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const rawSharedUrl = (params.get('url') || params.get('text') || '').trim();
+        const sharedUrl = extractFirstUrl(rawSharedUrl);
+        const sharedTitle = (params.get('title') || '').trim();
+        const sharedPlaylist = (params.get('playlist') || '').trim();
+
+        if (!sharedUrl && !sharedTitle && !sharedPlaylist) return;
+
+        setAddSectionExpanded(true);
+
+        if (sharedUrl) urlInput.value = sharedUrl;
+        if (sharedTitle) titleInput.value = sharedTitle;
+
+        if (sharedPlaylist) {
+          const existing = getExistingPlaylists();
+          if (existing.includes(sharedPlaylist)) {
+            playlistSelect.value = sharedPlaylist;
+            syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
+          } else {
+            playlistSelect.value = NEW_PLAYLIST_VALUE;
+            syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
+            newPlaylistInput.value = sharedPlaylist;
+          }
+        }
+
+        // Clean query parameters from address bar so reload doesn't re-trigger prefill
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        showFormFeedback('Pre-filled from shared link — pick a playlist, add notes/keywords, and click Save!');
+        if (!titleInput.value) {
+          titleInput.focus();
+        } else {
+          notesInput.focus();
+        }
+      } catch (err) {
+        // Ignore URL parsing errors
+      }
+    }
+
+    pasteUrlBtn.addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          throw new Error('Clipboard API unavailable');
+        }
+        const raw = (await navigator.clipboard.readText()).trim();
+        const text = extractFirstUrl(raw);
+        if (!text) {
+          showFormFeedback('Your clipboard is empty — copy a YouTube link first.', true);
+          urlInput.focus();
+          return;
+        }
+        urlInput.value = text;
+        showFormFeedback('Pasted link! Add a title, playlist, or notes below.');
+        if (!titleInput.value) {
+          titleInput.focus();
+        }
+      } catch (err) {
+        showFormFeedback('Clipboard access blocked — click the URL box and press Ctrl+V (or Cmd+V).', true);
+        urlInput.focus();
+      }
+    });
+
+    // PWA Install Prompt Handling
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installPwaBtn.classList.remove('hidden');
+    });
+
+    installPwaBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installPwaBtn.classList.add('hidden');
+      }
+      deferredInstallPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      installPwaBtn.classList.add('hidden');
+      showBackupFeedback('YouTube Video Organizer installed as an app!');
+    });
+
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          // Ignore service worker registration errors in non-HTTPS/sandboxed previews
+        });
+      });
+    }
+
+    renderDraftKeywords();
+    renderVideos();
+    applyQueryPrefill();
+  </script>
+</body>
+</html>

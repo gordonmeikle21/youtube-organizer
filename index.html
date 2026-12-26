@@ -6,7 +6,7 @@
   <title>YouTube Video Organizer</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f1115" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icon-192.png" type="image/png" />
   <style>
     :root {
       --bg: #0f1115;
@@ -29,7 +29,7 @@
       color: var(--text);
       line-height: 1.45;
       padding: 16px;
-      overflow-y: scroll; /* prevents horizontal layout shift */
+      overflow-y: scroll;
     }
 
     .app {
@@ -40,7 +40,6 @@
       gap: 14px;
     }
 
-    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -74,7 +73,6 @@
       gap: 8px;
     }
 
-    /* Buttons & Inputs */
     button, .btn, input, select {
       font: inherit;
       color: var(--text);
@@ -108,6 +106,16 @@
       border-color: #e63e3e;
     }
 
+    .btn-install {
+      background: #1f6feb;
+      border-color: #388bfd;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-install:hover {
+      background: #388bfd;
+    }
+
     .btn-danger {
       color: #ff8a8a;
     }
@@ -116,7 +124,6 @@
       border-color: var(--accent);
     }
 
-    /* Panels */
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -131,7 +138,6 @@
       align-items: center;
     }
 
-    /* Controls Bar */
     .controls {
       display: flex;
       flex-direction: column;
@@ -172,7 +178,6 @@
       font-weight: 600;
     }
 
-    /* Keyword Pills */
     .pills-drawer {
       display: flex;
       flex-wrap: wrap;
@@ -211,7 +216,6 @@
       align-items: center;
     }
 
-    /* 5-Column Video Grid */
     .grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -314,7 +318,6 @@
 
     .hidden { display: none !important; }
 
-    /* Responsive Breakpoints */
     @media (max-width: 1180px) {
       .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .add-grid { grid-template-columns: 1fr 1fr; }
@@ -334,13 +337,13 @@
     <header>
       <h1><span class="dot"></span> YouTube Video Organizer</h1>
       <div class="header-actions">
+        <button id="installAppBtn" class="btn-install hidden">Install App</button>
         <button id="toggleAddBtn">+ Add a Video</button>
         <button id="exportBtn">Export Backup</button>
         <button id="importBtn">Import Backup</button>
       </div>
     </header>
 
-    <!-- Collapsible Add a Video (defaults to collapsed) -->
     <section id="addSection" class="panel hidden">
       <form id="addForm" class="add-grid">
         <input id="vidUrl" type="url" placeholder="YouTube URL (required)" required />
@@ -352,7 +355,6 @@
       <datalist id="playlistSuggestions"></datalist>
     </section>
 
-    <!-- Search, Playlist, Match Toggle & Collapsible Keywords -->
     <section class="panel controls">
       <div class="controls-row">
         <input
@@ -372,7 +374,6 @@
         <button type="button" id="clearFiltersBtn">Clear All</button>
       </div>
 
-      <!-- Collapsible Keyword Pills (defaults to collapsed) -->
       <div id="pillsDrawer" class="pills-drawer hidden"></div>
     </section>
 
@@ -381,7 +382,6 @@
       <span id="statusText"></span>
     </div>
 
-    <!-- Saved Videos Grid -->
     <main id="videoGrid" class="grid"></main>
   </div>
 
@@ -390,14 +390,16 @@
 
     let videos = loadVideos();
     let activeKeywords = new Set();
-    let matchMode = "any"; // "any" | "all"
+    let matchMode = "any";
     let pillsOpen = false;
     let addOpen = false;
+    let deferredInstallPrompt = null;
 
     const el = {
       grid: document.getElementById("videoGrid"),
       resultsCount: document.getElementById("resultsCount"),
       statusText: document.getElementById("statusText"),
+      installAppBtn: document.getElementById("installAppBtn"),
       toggleAddBtn: document.getElementById("toggleAddBtn"),
       addSection: document.getElementById("addSection"),
       addForm: document.getElementById("addForm"),
@@ -416,6 +418,30 @@
       exportBtn: document.getElementById("exportBtn"),
       importBtn: document.getElementById("importBtn")
     };
+
+    // Show the Install App button as soon as Chrome confirms the app is installable
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      el.installAppBtn.classList.remove("hidden");
+    });
+
+    el.installAppBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === "accepted") {
+        el.installAppBtn.classList.add("hidden");
+        showStatus("App installed!");
+      }
+    });
+
+    window.addEventListener("appinstalled", () => {
+      el.installAppBtn.classList.add("hidden");
+      deferredInstallPrompt = null;
+      showStatus("App installed to your phone.");
+    });
 
     function loadVideos() {
       try {
@@ -613,7 +639,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    // Events
     el.toggleAddBtn.addEventListener("click", () => {
       addOpen = !addOpen;
       el.addSection.classList.toggle("hidden", !addOpen);
@@ -678,9 +703,7 @@
             const data = await res.json();
             if (data.title) title = data.title;
           }
-        } catch {
-          // fallback handled in normalizeVideo
-        }
+        } catch {}
       }
 
       const newVideo = normalizeVideo({
@@ -735,7 +758,6 @@
       }
     });
 
-    // Export Backup
     el.exportBtn.addEventListener("click", () => {
       const defaultName = `YouTube Organizer Backup ${formatToday()}`;
       const chosen = prompt("Backup file name:", defaultName);
@@ -754,7 +776,6 @@
       showStatus(`Exported ${filename}`);
     });
 
-    // Import Backup (fresh ephemeral input avoids Chrome file-picker freeze on cancel)
     el.importBtn.addEventListener("click", () => {
       const input = document.createElement("input");
       input.type = "file";

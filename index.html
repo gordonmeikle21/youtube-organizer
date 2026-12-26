@@ -4,1501 +4,807 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YouTube Video Organizer</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f1115" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-hover: #1f242e;
+      --border: #2a303c;
+      --text: #eef1f5;
+      --muted: #98a2b3;
+      --accent: #ff4d4d;
+      --accent-soft: rgba(255, 77, 77, 0.14);
+      --pill-bg: #222733;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+      overflow-y: scroll; /* prevents horizontal layout shift */
+    }
+
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Buttons & Inputs */
+    button, .btn, input, select {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.875rem;
+      outline: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover, .btn:hover {
+      background: var(--surface-hover);
+      border-color: #3f4859;
+      cursor: pointer;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: #e63e3e;
+      border-color: #e63e3e;
+    }
+
+    .btn-danger {
+      color: #ff8a8a;
+    }
+    .btn-danger:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .add-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .segmented button {
+      border: none;
+      border-radius: 0;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .segmented button.active {
+      background: var(--accent-soft);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Keyword Pills */
+    .pills-drawer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      align-items: center;
+    }
+
+    .pill {
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .pill:hover {
+      border-color: #4f5a70;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .count-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 5-Column Video Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0a0c10;
+      overflow: hidden;
+      display: block;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.5em;
+    }
+
+    .card-title:hover {
+      color: var(--accent);
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+      margin-top: auto;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #232936;
+      color: #c7d0df;
+    }
+
+    .badge-playlist {
+      background: rgba(88, 166, 255, 0.14);
+      color: #79b8ff;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      gap: 4px;
+    }
+
+    .card-footer button {
+      padding: 3px 7px;
+      font-size: 0.72rem;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1180px) {
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .add-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      body { padding: 10px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .add-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen">
-  <div class="max-w-7xl mx-auto px-4 py-8">
-    <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">YouTube Video Organizer</h1>
-          <p class="text-sm text-slate-500">Save, group, tag, and track your favorite videos in one place.</p>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-        <div class="text-sm text-slate-500 bg-white border border-slate-200 rounded-full px-3.5 py-1.5 shadow-xs">
-          <span id="video-count" class="font-semibold text-slate-900">0</span> saved videos
-        </div>
-        <button
-          id="export-btn"
-          type="button"
-          class="text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-full px-3.5 py-2 shadow-xs transition-colors cursor-pointer"
-        >
-          Export Backup
-        </button>
-        <button
-          id="open-import-btn"
-          type="button"
-          class="text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-full px-3.5 py-2 shadow-xs transition-colors cursor-pointer"
-        >
-          Import Backup
-        </button>
+<body>
+  <div class="app">
+    <header>
+      <h1><span class="dot"></span> YouTube Video Organizer</h1>
+      <div class="header-actions">
+        <button id="toggleAddBtn">+ Add a Video</button>
+        <button id="exportBtn">Export Backup</button>
+        <button id="importBtn">Import Backup</button>
       </div>
     </header>
-    <p id="backup-feedback" class="text-xs font-medium mb-4 hidden"></p>
 
-    <!-- Section 1: Add / Save Video -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm mb-10">
-      <div class="flex items-center justify-between gap-3 mb-4">
-        <h2 class="text-base font-semibold text-slate-900">Add a Video</h2>
-        <button
-          id="open-bulk-btn"
-          type="button"
-          class="text-xs font-medium text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-full px-3 py-1 transition-colors cursor-pointer"
-        >
-          + Bulk Add Links
-        </button>
-      </div>
-      <form id="add-video-form" class="space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div class="md:col-span-5">
-            <label for="video-title" class="block text-xs font-medium text-slate-600 mb-1">Video Title</label>
-            <input
-              id="video-title"
-              type="text"
-              required
-              placeholder="e.g., 15-Minute Pasta Recipe"
-              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-            />
-          </div>
-          <div class="md:col-span-4">
-            <label for="video-url" class="block text-xs font-medium text-slate-600 mb-1">YouTube URL</label>
-            <div class="flex items-center gap-1.5">
-              <input
-                id="video-url"
-                type="url"
-                required
-                placeholder="https://www.youtube.com/watch?v=..."
-                class="w-full min-w-0 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-              />
-              <button
-                id="paste-url-btn"
-                type="button"
-                title="Paste copied YouTube link from clipboard"
-                class="shrink-0 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer"
-              >
-                Paste
-              </button>
-            </div>
-          </div>
-          <div class="md:col-span-3">
-            <label for="video-playlist-select" class="block text-xs font-medium text-slate-600 mb-1">Playlist / Group</label>
-            <select
-              id="video-playlist-select"
-              required
-              class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-            ></select>
-            <div id="new-playlist-wrap" class="hidden mt-2">
-              <input
-                id="video-playlist-new"
-                type="text"
-                placeholder="New playlist name..."
-                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <!-- Separate Notes Box -->
-          <div class="md:col-span-6">
-            <label for="video-notes" class="block text-xs font-medium text-slate-600 mb-1">Personal Notes (searchable)</label>
-            <textarea
-              id="video-notes"
-              rows="2"
-              placeholder="Why did you save this? Add reminders, timestamps, or key takeaways..."
-              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-y"
-            ></textarea>
-          </div>
-
-          <!-- Separate Keywords Box + Live Pills -->
-          <div class="md:col-span-6">
-            <label for="video-keywords" class="block text-xs font-medium text-slate-600 mb-1">
-              Keywords <span class="text-slate-400 font-normal">(press Enter or comma to add pills)</span>
-            </label>
-            <input
-              id="video-keywords"
-              type="text"
-              placeholder="e.g., quick, beginner, dinner"
-              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-            />
-            <div id="draft-keywords-preview" class="flex flex-wrap items-center gap-1.5 mt-2 min-h-6"></div>
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <p id="form-feedback" class="text-xs text-emerald-600 hidden"></p>
-          <button
-            type="submit"
-            class="sm:ml-auto px-5 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-lg transition-colors cursor-pointer"
-          >
-            + Save Video
-          </button>
-        </div>
+    <!-- Collapsible Add a Video (defaults to collapsed) -->
+    <section id="addSection" class="panel hidden">
+      <form id="addForm" class="add-grid">
+        <input id="vidUrl" type="url" placeholder="YouTube URL (required)" required />
+        <input id="vidTitle" type="text" placeholder="Title (optional — auto-fills if blank)" />
+        <input id="vidPlaylist" type="text" placeholder="Playlist" list="playlistSuggestions" />
+        <input id="vidKeywords" type="text" placeholder="Keywords (comma-separated)" />
+        <button type="submit" class="btn-primary">Save</button>
       </form>
+      <datalist id="playlistSuggestions"></datalist>
     </section>
 
-    <!-- Section 2: Search, Filter & Watch Library -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-      <div class="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
-        <div>
-          <h2 class="text-base font-semibold text-slate-900">Your Saved Videos</h2>
-          <p class="text-xs text-slate-500">Filter by playlist or keyword, search your notes, and watch.</p>
+    <!-- Search, Playlist, Match Toggle & Collapsible Keywords -->
+    <section class="panel controls">
+      <div class="controls-row">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="text"
+          placeholder="Search titles, playlists, or keywords (comma-separated)..."
+        />
+        <select id="playlistFilter" aria-label="Filter by playlist">
+          <option value="">All Playlists</option>
+        </select>
+        <div class="segmented" role="group" aria-label="Keyword match mode">
+          <button type="button" id="modeAnyBtn" class="active">Any</button>
+          <button type="button" id="modeAllBtn">All</button>
         </div>
+        <button type="button" id="togglePillsBtn">Keywords (0) ▾</button>
+        <button type="button" id="clearFiltersBtn">Clear All</button>
       </div>
 
-      <div class="space-y-3 mb-6">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div id="playlist-filters" class="flex flex-wrap items-center gap-2"></div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <!-- Watched / To Watch Filter -->
-          <div id="status-filters" class="inline-flex bg-white border border-slate-200 rounded-lg p-0.5 self-start sm:self-auto">
-            <button type="button" data-status="all" class="px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white">All</button>
-            <button type="button" data-status="unwatched" class="px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900">To Watch</button>
-            <button type="button" data-status="watched" class="px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900">Watched</button>
-          </div>
-
-          <!-- Sort Select -->
-          <select
-            id="sort-select"
-            aria-label="Sort videos"
-            class="px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 cursor-pointer"
-          >
-            <option value="newest">Sort: Newest</option>
-            <option value="oldest">Sort: Oldest</option>
-            <option value="title-asc">Sort: Title (A–Z)</option>
-            <option value="title-desc">Sort: Title (Z–A)</option>
-          </select>
-
-          <!-- Search Input -->
-          <div class="relative w-full sm:w-56">
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Search titles, notes, keywords..."
-              class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-            />
-            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <path d="m21 21-4.3-4.3"></path>
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <!-- Keyword Pills Filter Row -->
-      <div id="keyword-filters-wrap" class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-medium text-slate-500">Keywords:</span>
-          <div id="keyword-filters" class="flex flex-wrap items-center gap-1.5"></div>
-        </div>
-        <div id="keyword-match-mode" class="inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5" title="Choose how multiple selected keywords match">
-          <button type="button" data-match-mode="any" class="px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white">Match Any</button>
-          <button type="button" data-match-mode="all" class="px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900">Match All</button>
-        </div>
-      </div>
+      <!-- Collapsible Keyword Pills (defaults to collapsed) -->
+      <div id="pillsDrawer" class="pills-drawer hidden"></div>
     </section>
 
-      </div>
-
-      <!-- Video Grid -->
-      <main id="video-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3"></main>
-
-      <!-- Empty State -->
-      <div id="empty-state" class="hidden text-center py-14 bg-slate-50 border border-dashed border-slate-300 rounded-2xl">
-        <p class="text-slate-700 font-medium mb-1">No videos match your filter</p>
-        <p class="text-sm text-slate-500">Try clearing a keyword, switching playlists, or adding a new video above.</p>
-      </div>
-    </section>
-  </div>
-
-  <!-- Backup & Restore Modal -->
-  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 id="backup-modal-title" class="text-lg font-semibold text-slate-900">Backup &amp; Restore</h2>
-        <button id="backup-close-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close backup modal">&times;</button>
-      </div>
-
-      <div id="backup-export-panel" class="space-y-3">
-        <p class="text-xs text-slate-600">
-          Copy this backup text (or download the <code>.json</code> file if your device allows downloads) and save it somewhere safe like Notes or Google Docs.
-        </p>
-        <textarea
-          id="backup-export-text"
-          rows="6"
-          readonly
-          class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-        ></textarea>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <button id="copy-backup-btn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">
-            Copy Backup Text
-          </button>
-          <button id="download-backup-btn" type="button" class="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">
-            Download .json File
-          </button>
-        </div>
-        <p id="backup-copy-status" class="text-xs text-emerald-600 hidden"></p>
-      </div>
-
-      <div id="backup-import-panel" class="hidden space-y-3">
-        <p class="text-xs text-slate-600">
-          Paste your saved backup text below, or pick a <code>.json</code> backup file from your device.
-        </p>
-        <textarea
-          id="backup-import-text"
-          rows="6"
-          placeholder="Paste your backup JSON text here..."
-          class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-        ></textarea>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <label class="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">
-            Choose .json File
-            <input id="import-input" type="file" accept=".json,application/json" class="hidden" />
-          </label>
-          <button id="restore-text-btn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">
-            Restore from Text
-          </button>
-        </div>
-      </div>
+    <div class="count-bar">
+      <span id="resultsCount">0 videos</span>
+      <span id="statusText"></span>
     </div>
-  </div>
 
-  <!-- Confirm Remove Modal -->
-  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-sm p-6">
-      <h2 class="text-base font-semibold text-slate-900 mb-2">Remove Video?</h2>
-      <p id="delete-modal-message" class="text-sm text-slate-600 mb-5">Are you sure you want to remove this video from your organizer?</p>
-      <div class="flex items-center justify-end gap-2">
-        <button id="delete-cancel-btn" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer">Cancel</button>
-        <button id="delete-confirm-btn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">Yes, Remove</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Quick Watch Preview Modal -->
-  <div id="player-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden">
-      <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100">
-        <h2 id="player-title" class="text-base font-semibold text-slate-900 truncate">Video Preview</h2>
-        <button id="player-close-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close player">&times;</button>
-      </div>
-      <div class="aspect-video bg-slate-950 relative">
-        <iframe
-          id="player-iframe"
-          class="w-full h-full hidden"
-          src=""
-          title="YouTube video player"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen
-        ></iframe>
-        <div id="player-fallback" class="hidden w-full h-full flex flex-col items-center justify-center text-white/80 p-6 text-center gap-3">
-          <p class="text-sm">Preview isn't available for this link format.</p>
-          <a id="player-fallback-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg">Open on YouTube</a>
-        </div>
-      </div>
-      <div class="px-5 py-3.5 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p id="player-notes" class="text-xs text-slate-600 line-clamp-2"></p>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="player-watched-btn" type="button" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer">Mark Watched</button>
-          <a id="player-external-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 text-xs font-semibold text-red-600 hover:text-red-700">Open on YouTube ↗</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bulk Add Links Modal -->
-  <div id="bulk-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-semibold text-slate-900">Bulk Add YouTube Links</h2>
-        <button id="bulk-close-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close bulk add">&times;</button>
-      </div>
-      <form id="bulk-add-form" class="space-y-3.5">
-        <div>
-          <label for="bulk-urls" class="block text-xs font-medium text-slate-600 mb-1">Paste YouTube URLs (one per line)</label>
-          <textarea
-            id="bulk-urls"
-            rows="4"
-            required
-            placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/..."
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-y"
-          ></textarea>
-        </div>
-        <div>
-          <label for="bulk-playlist-select" class="block text-xs font-medium text-slate-600 mb-1">Playlist / Group</label>
-          <select id="bulk-playlist-select" required class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"></select>
-          <div id="bulk-new-playlist-wrap" class="hidden mt-2">
-            <input id="bulk-playlist-new" type="text" placeholder="New playlist name..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
-          </div>
-        </div>
-        <div>
-          <label for="bulk-keywords" class="block text-xs font-medium text-slate-600 mb-1">Shared Keywords (optional, comma-separated)</label>
-          <input id="bulk-keywords" type="text" placeholder="e.g., tutorial, weekend" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button id="bulk-cancel-btn" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">Add All Links</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Edit Video Modal -->
-  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-semibold text-slate-900">Edit Video</h2>
-        <button id="edit-close-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer" aria-label="Close modal">&times;</button>
-      </div>
-      <form id="edit-video-form" class="space-y-3.5">
-        <div>
-          <label for="edit-title" class="block text-xs font-medium text-slate-600 mb-1">Video Title</label>
-          <input id="edit-title" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="edit-url" class="block text-xs font-medium text-slate-600 mb-1">YouTube URL</label>
-            <input id="edit-url" type="url" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
-          </div>
-          <div>
-            <label for="edit-playlist-select" class="block text-xs font-medium text-slate-600 mb-1">Playlist / Group</label>
-            <select id="edit-playlist-select" required class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"></select>
-            <div id="edit-new-playlist-wrap" class="hidden mt-2">
-              <input id="edit-playlist-new" type="text" placeholder="New playlist name..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
-            </div>
-          </div>
-        </div>
-        <div>
-          <label for="edit-notes" class="block text-xs font-medium text-slate-600 mb-1">Personal Notes</label>
-          <textarea id="edit-notes" rows="2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-y"></textarea>
-        </div>
-        <div>
-          <label for="edit-keywords" class="block text-xs font-medium text-slate-600 mb-1">
-            Keywords <span class="text-slate-400 font-normal">(press Enter or comma to add pills)</span>
-          </label>
-          <input id="edit-keywords" type="text" placeholder="e.g., quick, beginner" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
-          <div id="edit-draft-keywords-preview" class="flex flex-wrap items-center gap-1.5 mt-2 min-h-6"></div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button id="edit-cancel-btn" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors cursor-pointer">Save Changes</button>
-        </div>
-      </form>
-    </div>
+    <!-- Saved Videos Grid -->
+    <main id="videoGrid" class="grid"></main>
   </div>
 
   <script>
-    const STORAGE_KEY = 'yt_organizer_videos_v1';
-
-    const DEFAULT_VIDEOS = [
-      {
-        id: 'sample-1',
-        title: 'How HTML, CSS, and JavaScript Work Together',
-        url: 'https://www.youtube.com/watch?v=gT0Lh1e3h2E',
-        playlist: 'Learning',
-        notes: 'Great beginner breakdown around 4:20 on how JavaScript updates the page.',
-        keywords: ['beginner', 'coding', 'web'],
-        watched: false
-      },
-      {
-        id: 'sample-2',
-        title: '15-Minute Garlic Butter Pasta',
-        url: 'https://www.youtube.com/watch?v=bJUiWdM__Qw',
-        playlist: 'Cooking',
-        notes: 'Save pasta water before draining so the sauce turns silky.',
-        keywords: ['quick', 'dinner', 'pasta'],
-        watched: false
-      },
-      {
-        id: 'sample-3',
-        title: 'Lo-Fi Beats for Deep Focus',
-        url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
-        playlist: 'Music',
-        notes: 'Good background stream for afternoon study sessions.',
-        keywords: ['focus', 'study'],
-        watched: true
-      }
-    ];
+    const STORAGE_KEY = "yt_video_organizer_v1";
 
     let videos = loadVideos();
-    let activePlaylist = 'All';
-    let selectedKeywords = [];
-    let keywordMatchMode = 'any';
-    let activeStatus = 'all';
-    let sortBy = 'newest';
-    let searchQuery = '';
-    let draftKeywords = [];
-    let editingVideoId = null;
-    let editDraftKeywords = [];
-    let previewVideoId = null;
-    let pendingDeleteId = null;
+    let activeKeywords = new Set();
+    let matchMode = "any"; // "any" | "all"
+    let pillsOpen = false;
+    let addOpen = false;
 
-    const formEl = document.getElementById('add-video-form');
-    const titleInput = document.getElementById('video-title');
-    const urlInput = document.getElementById('video-url');
-    const pasteUrlBtn = document.getElementById('paste-url-btn');
-    const playlistSelect = document.getElementById('video-playlist-select');
-    const newPlaylistWrapEl = document.getElementById('new-playlist-wrap');
-    const newPlaylistInput = document.getElementById('video-playlist-new');
-    const notesInput = document.getElementById('video-notes');
-    const keywordsInput = document.getElementById('video-keywords');
-    const draftPreviewEl = document.getElementById('draft-keywords-preview');
-    const feedbackEl = document.getElementById('form-feedback');
-    const filtersEl = document.getElementById('playlist-filters');
-    const statusFiltersEl = document.getElementById('status-filters');
-    const keywordFiltersEl = document.getElementById('keyword-filters');
-    const keywordFiltersWrapEl = document.getElementById('keyword-filters-wrap');
-    const keywordMatchModeEl = document.getElementById('keyword-match-mode');
-    const sortSelect = document.getElementById('sort-select');
-    const searchInput = document.getElementById('search-input');
-    const gridEl = document.getElementById('video-grid');
-    const emptyEl = document.getElementById('empty-state');
-    const countEl = document.getElementById('video-count');
-    const exportBtn = document.getElementById('export-btn');
-    const openImportBtn = document.getElementById('open-import-btn');
-    const importInput = document.getElementById('import-input');
-    const backupFeedbackEl = document.getElementById('backup-feedback');
-    const backupModalEl = document.getElementById('backup-modal');
-    const backupModalTitleEl = document.getElementById('backup-modal-title');
-    const backupCloseBtn = document.getElementById('backup-close-btn');
-    const backupExportPanel = document.getElementById('backup-export-panel');
-    const backupImportPanel = document.getElementById('backup-import-panel');
-    const backupExportText = document.getElementById('backup-export-text');
-    const backupImportText = document.getElementById('backup-import-text');
-    const copyBackupBtn = document.getElementById('copy-backup-btn');
-    const downloadBackupBtn = document.getElementById('download-backup-btn');
-    const backupCopyStatus = document.getElementById('backup-copy-status');
-    const restoreTextBtn = document.getElementById('restore-text-btn');
-    const editModalEl = document.getElementById('edit-modal');
-    const editFormEl = document.getElementById('edit-video-form');
-    const editTitleInput = document.getElementById('edit-title');
-    const editUrlInput = document.getElementById('edit-url');
-    const editPlaylistSelect = document.getElementById('edit-playlist-select');
-    const editNewPlaylistWrapEl = document.getElementById('edit-new-playlist-wrap');
-    const editNewPlaylistInput = document.getElementById('edit-playlist-new');
-    const editNotesInput = document.getElementById('edit-notes');
-    const editKeywordsInput = document.getElementById('edit-keywords');
-    const editDraftPreviewEl = document.getElementById('edit-draft-keywords-preview');
-    const editCloseBtn = document.getElementById('edit-close-btn');
-    const editCancelBtn = document.getElementById('edit-cancel-btn');
-    const playerModalEl = document.getElementById('player-modal');
-    const playerTitleEl = document.getElementById('player-title');
-    const playerIframeEl = document.getElementById('player-iframe');
-    const playerFallbackEl = document.getElementById('player-fallback');
-    const playerFallbackLinkEl = document.getElementById('player-fallback-link');
-    const playerNotesEl = document.getElementById('player-notes');
-    const playerWatchedBtn = document.getElementById('player-watched-btn');
-    const playerExternalLinkEl = document.getElementById('player-external-link');
-    const playerCloseBtn = document.getElementById('player-close-btn');
-    const openBulkBtn = document.getElementById('open-bulk-btn');
-    const bulkModalEl = document.getElementById('bulk-modal');
-    const bulkFormEl = document.getElementById('bulk-add-form');
-    const bulkUrlsInput = document.getElementById('bulk-urls');
-    const bulkPlaylistSelect = document.getElementById('bulk-playlist-select');
-    const bulkNewPlaylistWrapEl = document.getElementById('bulk-new-playlist-wrap');
-    const bulkNewPlaylistInput = document.getElementById('bulk-playlist-new');
-    const bulkKeywordsInput = document.getElementById('bulk-keywords');
-    const bulkCloseBtn = document.getElementById('bulk-close-btn');
-    const bulkCancelBtn = document.getElementById('bulk-cancel-btn');
-    const deleteModalEl = document.getElementById('delete-modal');
-    const deleteModalMsgEl = document.getElementById('delete-modal-message');
-    const deleteCancelBtn = document.getElementById('delete-cancel-btn');
-    const deleteConfirmBtn = document.getElementById('delete-confirm-btn');
-
-    function normalizeVideo(video) {
-      return {
-        id: video.id || 'vid-' + Date.now(),
-        title: video.title || 'Untitled Video',
-        url: video.url || '',
-        playlist: video.playlist || 'General',
-        notes: typeof video.notes === 'string' ? video.notes : '',
-        keywords: Array.isArray(video.keywords) ? video.keywords : [],
-        watched: Boolean(video.watched),
-        pinned: Boolean(video.pinned)
-      };
-    }
+    const el = {
+      grid: document.getElementById("videoGrid"),
+      resultsCount: document.getElementById("resultsCount"),
+      statusText: document.getElementById("statusText"),
+      toggleAddBtn: document.getElementById("toggleAddBtn"),
+      addSection: document.getElementById("addSection"),
+      addForm: document.getElementById("addForm"),
+      vidUrl: document.getElementById("vidUrl"),
+      vidTitle: document.getElementById("vidTitle"),
+      vidPlaylist: document.getElementById("vidPlaylist"),
+      vidKeywords: document.getElementById("vidKeywords"),
+      playlistSuggestions: document.getElementById("playlistSuggestions"),
+      searchInput: document.getElementById("searchInput"),
+      playlistFilter: document.getElementById("playlistFilter"),
+      modeAnyBtn: document.getElementById("modeAnyBtn"),
+      modeAllBtn: document.getElementById("modeAllBtn"),
+      togglePillsBtn: document.getElementById("togglePillsBtn"),
+      pillsDrawer: document.getElementById("pillsDrawer"),
+      clearFiltersBtn: document.getElementById("clearFiltersBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      importBtn: document.getElementById("importBtn")
+    };
 
     function loadVideos() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed.map(normalizeVideo);
-        }
-      } catch (err) {
-        // Ignore storage errors in restricted environments
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.map(normalizeVideo).filter(Boolean) : [];
+      } catch {
+        return [];
       }
-      return DEFAULT_VIDEOS.map(normalizeVideo);
     }
 
     function saveVideos() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(videos));
-      } catch (err) {
-        // Ignore storage errors in restricted environments
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(videos));
+    }
+
+    function extractVideoId(url) {
+      if (!url) return "";
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
+        /^([A-Za-z0-9_-]{11})$/
+      ];
+      for (const re of patterns) {
+        const m = String(url).trim().match(re);
+        if (m) return m[1];
+      }
+      return "";
+    }
+
+    function normalizeVideo(item) {
+      if (!item || typeof item !== "object") return null;
+      const url = (item.url || "").trim();
+      const id = item.videoId || extractVideoId(url);
+      if (!url && !id) return null;
+
+      let kw = [];
+      if (Array.isArray(item.keywords)) {
+        kw = item.keywords;
+      } else if (typeof item.keywords === "string") {
+        kw = item.keywords.split(",");
+      } else if (Array.isArray(item.tags)) {
+        kw = item.tags;
+      }
+
+      const cleanKeywords = [...new Set(kw.map(k => String(k).trim().toLowerCase()).filter(Boolean))];
+      return {
+        id: item.id || (id + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+        videoId: id,
+        url: url || `https://www.youtube.com/watch?v=${id}`,
+        title: (item.title || "").trim() || (id ? `YouTube Video (${id})` : "Untitled Video"),
+        playlist: (item.playlist || "").trim(),
+        keywords: cleanKeywords,
+        createdAt: item.createdAt || new Date().toISOString()
+      };
+    }
+
+    function formatToday() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}.${mm}.${yyyy}`;
+    }
+
+    function showStatus(msg) {
+      el.statusText.textContent = msg;
+      if (msg) {
+        setTimeout(() => {
+          if (el.statusText.textContent === msg) el.statusText.textContent = "";
+        }, 3500);
       }
     }
 
-    function extractYouTubeId(url) {
-      try {
-        const parsed = new URL(url);
-        if (parsed.hostname.includes('youtu.be')) {
-          return parsed.pathname.slice(1).split('/')[0];
+    function getAllPlaylists() {
+      return [...new Set(videos.map(v => v.playlist).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    }
+
+    function getAllKeywords() {
+      const counts = new Map();
+      for (const v of videos) {
+        for (const k of v.keywords) {
+          counts.set(k, (counts.get(k) || 0) + 1);
         }
-        if (parsed.searchParams.has('v')) {
-          return parsed.searchParams.get('v');
-        }
-        const parts = parsed.pathname.split('/');
-        const shortsIndex = parts.indexOf('shorts');
-        if (shortsIndex !== -1 && parts[shortsIndex + 1]) {
-          return parts[shortsIndex + 1];
-        }
-      } catch (err) {
-        return null;
       }
-      return null;
+      return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
     }
 
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = String(text);
-      return div.innerHTML;
+    function renderPlaylists() {
+      const current = el.playlistFilter.value;
+      const playlists = getAllPlaylists();
+
+      el.playlistFilter.innerHTML = `<option value="">All Playlists</option>` +
+        playlists.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+      el.playlistFilter.value = playlists.includes(current) ? current : "";
+
+      el.playlistSuggestions.innerHTML = playlists
+        .map(p => `<option value="${escapeHtml(p)}"></option>`).join("");
     }
 
-    function parseKeywordsInto(raw, targetArray) {
-      const parts = raw
-        .split(',')
-        .map((k) => k.trim().toLowerCase().replace(/^#/, ''))
-        .filter(Boolean);
+    function renderPills() {
+      const keywords = getAllKeywords();
+      const activeCount = activeKeywords.size;
+      el.togglePillsBtn.textContent =
+        `Keywords (${activeCount ? `${activeCount} active` : keywords.length}) ${pillsOpen ? "▴" : "▾"}`;
 
-      parts.forEach((kw) => {
-        if (!targetArray.includes(kw)) {
-          targetArray.push(kw);
-        }
-      });
-    }
-
-    function renderKeywordPreview(list, inputEl, containerEl, attrName) {
-      const pendingText = inputEl.value.trim().toLowerCase().replace(/^#/, '');
-      const previewList = [...list];
-      if (pendingText && !previewList.includes(pendingText)) {
-        previewList.push(pendingText);
-      }
-
-      if (previewList.length === 0) {
-        containerEl.innerHTML = '<span class="text-xs text-slate-400">Your keyword pills will appear here as you type.</span>';
+      if (!keywords.length) {
+        el.pillsDrawer.innerHTML = `<span style="font-size:0.8rem;color:var(--muted);">No keywords yet.</span>`;
         return;
       }
 
-      containerEl.innerHTML = previewList
-        .map((kw, index) => {
-          const isCommitted = index < list.length;
-          return `
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full ${
-              isCommitted ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-slate-100 text-slate-600 border border-dashed border-slate-300'
-            }">
-              #${escapeHtml(kw)}
-              ${
-                isCommitted
-                  ? `<button type="button" ${attrName}="${escapeHtml(kw)}" class="text-red-400 hover:text-red-700 cursor-pointer leading-none" aria-label="Remove keyword">&times;</button>`
-                  : ''
-              }
-            </span>
-          `;
-        })
-        .join('');
+      el.pillsDrawer.innerHTML = keywords.map(([kw, count]) => {
+        const isActive = activeKeywords.has(kw);
+        return `<button type="button" class="pill ${isActive ? "active" : ""}" data-kw="${escapeHtml(kw)}">
+          ${escapeHtml(kw)} <span style="opacity:.65">(${count})</span>
+        </button>`;
+      }).join("");
     }
 
-    function addDraftKeywordsFromString(raw) {
-      parseKeywordsInto(raw, draftKeywords);
-    }
+    function getFilteredVideos() {
+      const searchTerms = el.searchInput.value
+        .split(",")
+        .map(t => t.trim().toLowerCase())
+        .filter(Boolean);
+      const selectedPlaylist = el.playlistFilter.value;
+      const selectedKeywords = [...activeKeywords];
 
-    function renderDraftKeywords() {
-      renderKeywordPreview(draftKeywords, keywordsInput, draftPreviewEl, 'data-remove-draft');
-    }
+      return videos.filter(v => {
+        if (selectedPlaylist && v.playlist !== selectedPlaylist) return false;
 
-    function renderEditDraftKeywords() {
-      renderKeywordPreview(editDraftKeywords, editKeywordsInput, editDraftPreviewEl, 'data-remove-edit-draft');
-    }
+        const haystack = [v.title, v.playlist, ...v.keywords].join(" ").toLowerCase();
 
-    function showBackupFeedback(message, isError = false) {
-      backupFeedbackEl.textContent = message;
-      backupFeedbackEl.className = `text-xs font-medium mb-4 ${isError ? 'text-red-600' : 'text-emerald-600'}`;
-      backupFeedbackEl.classList.remove('hidden');
-      setTimeout(() => backupFeedbackEl.classList.add('hidden'), 3500);
-    }
+        const searchOk = !searchTerms.length || (
+          matchMode === "all"
+            ? searchTerms.every(term => haystack.includes(term))
+            : searchTerms.some(term => haystack.includes(term))
+        );
 
-    const NEW_PLAYLIST_VALUE = '__new__';
+        const kwOk = !selectedKeywords.length || (
+          matchMode === "all"
+            ? selectedKeywords.every(kw => v.keywords.includes(kw))
+            : selectedKeywords.some(kw => v.keywords.includes(kw))
+        );
 
-    function getExistingPlaylists() {
-      return [...new Set(videos.map((v) => v.playlist).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, undefined, { sensitivity: 'base' })
-      );
-    }
-
-    function populatePlaylistSelect(selectEl, selectedValue) {
-      const playlists = getExistingPlaylists();
-      const optionsMarkup = playlists
-        .map((pl) => `<option value="${escapeHtml(pl)}">${escapeHtml(pl)}</option>`)
-        .join('');
-      selectEl.innerHTML =
-        `<option value="${NEW_PLAYLIST_VALUE}">+ Create new playlist...</option>` +
-        optionsMarkup;
-
-      if (selectedValue && playlists.includes(selectedValue)) {
-        selectEl.value = selectedValue;
-      } else if (playlists.length > 0 && !selectedValue) {
-        selectEl.value = playlists[0];
-      } else {
-        selectEl.value = NEW_PLAYLIST_VALUE;
-      }
-    }
-
-    function syncNewPlaylistVisibility(selectEl, wrapEl, inputEl) {
-      const isNew = selectEl.value === NEW_PLAYLIST_VALUE;
-      wrapEl.classList.toggle('hidden', !isNew);
-      inputEl.required = isNew;
-      if (!isNew) inputEl.value = '';
-    }
-
-    function openEditModal(videoId) {
-      const video = videos.find((v) => v.id === videoId);
-      if (!video) return;
-      editingVideoId = video.id;
-      editTitleInput.value = video.title;
-      editUrlInput.value = video.url;
-      populatePlaylistSelect(editPlaylistSelect, video.playlist);
-      syncNewPlaylistVisibility(editPlaylistSelect, editNewPlaylistWrapEl, editNewPlaylistInput);
-      editNotesInput.value = video.notes || '';
-      editKeywordsInput.value = '';
-      editDraftKeywords = [...(video.keywords || [])];
-      renderEditDraftKeywords();
-      editModalEl.classList.remove('hidden');
-    }
-
-    function closeEditModal() {
-      editingVideoId = null;
-      editDraftKeywords = [];
-      editModalEl.classList.add('hidden');
-    }
-
-    function syncPlayerWatchedButton(video) {
-      playerWatchedBtn.textContent = video.watched ? 'Watched ✓' : 'Mark Watched';
-      playerWatchedBtn.className = video.watched
-        ? 'px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-        : 'px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
-    }
-
-    function openPlayerModal(videoId) {
-      const video = videos.find((v) => v.id === videoId);
-      if (!video) return;
-      previewVideoId = video.id;
-      playerTitleEl.textContent = video.title;
-      playerNotesEl.textContent = video.notes ? video.notes : 'No personal notes saved for this video.';
-      playerExternalLinkEl.href = video.url;
-      playerFallbackLinkEl.href = video.url;
-      syncPlayerWatchedButton(video);
-
-      const ytId = extractYouTubeId(video.url);
-      if (ytId) {
-        playerIframeEl.src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1`;
-        playerIframeEl.classList.remove('hidden');
-        playerFallbackEl.classList.add('hidden');
-      } else {
-        playerIframeEl.src = '';
-        playerIframeEl.classList.add('hidden');
-        playerFallbackEl.classList.remove('hidden');
-      }
-      playerModalEl.classList.remove('hidden');
-    }
-
-    function closePlayerModal() {
-      previewVideoId = null;
-      playerIframeEl.src = '';
-      playerModalEl.classList.add('hidden');
-    }
-
-    function openBulkModal() {
-      populatePlaylistSelect(bulkPlaylistSelect);
-      syncNewPlaylistVisibility(bulkPlaylistSelect, bulkNewPlaylistWrapEl, bulkNewPlaylistInput);
-      bulkModalEl.classList.remove('hidden');
-    }
-
-    function closeBulkModal() {
-      bulkFormEl.reset();
-      bulkModalEl.classList.add('hidden');
-    }
-
-    function openDeleteModal(videoId) {
-      const video = videos.find((v) => v.id === videoId);
-      if (!video) return;
-      pendingDeleteId = video.id;
-      deleteModalMsgEl.textContent = `Are you sure you want to remove "${video.title}"?`;
-      deleteModalEl.classList.remove('hidden');
-    }
-
-    function closeDeleteModal() {
-      pendingDeleteId = null;
-      deleteModalEl.classList.add('hidden');
-    }
-
-    function renderFilters() {
-      const prevAddSelection = playlistSelect.value;
-      populatePlaylistSelect(playlistSelect, prevAddSelection && prevAddSelection !== NEW_PLAYLIST_VALUE ? prevAddSelection : undefined);
-      syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
-
-      const playlists = ['All', ...getExistingPlaylists()];
-      if (!playlists.includes(activePlaylist)) {
-        activePlaylist = 'All';
-      }
-
-      filtersEl.innerHTML = playlists
-        .map((playlist) => {
-          const isActive = playlist === activePlaylist;
-          const classes = isActive
-            ? 'bg-slate-900 text-white border-slate-900'
-            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
-          return `<button type="button" data-playlist="${escapeHtml(playlist)}" class="px-3.5 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer ${classes}">${escapeHtml(playlist)}</button>`;
-        })
-        .join('');
-
-      statusFiltersEl.querySelectorAll('button[data-status]').forEach((btn) => {
-        const isActive = btn.getAttribute('data-status') === activeStatus;
-        btn.className = isActive
-          ? 'px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white'
-          : 'px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900';
+        return searchOk && kwOk;
       });
-
-      const allKeywords = [...new Set(videos.flatMap((v) => v.keywords || []))].sort();
-      selectedKeywords = selectedKeywords.filter((kw) => allKeywords.includes(kw));
-
-      keywordMatchModeEl.querySelectorAll('button[data-match-mode]').forEach((btn) => {
-        const isActive = btn.getAttribute('data-match-mode') === keywordMatchMode;
-        btn.className = isActive
-          ? 'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer bg-slate-900 text-white'
-          : 'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer text-slate-600 hover:text-slate-900';
-      });
-
-      if (allKeywords.length === 0) {
-        keywordFiltersWrapEl.classList.add('hidden');
-      } else {
-        keywordFiltersWrapEl.classList.remove('hidden');
-        const keywordOptions = ['All', ...allKeywords];
-        keywordFiltersEl.innerHTML = keywordOptions
-          .map((kw) => {
-            const isActive = kw === 'All' ? selectedKeywords.length === 0 : selectedKeywords.includes(kw);
-            const label = kw === 'All' ? 'All Keywords' : `#${kw}`;
-            const classes = isActive
-              ? 'bg-red-600 text-white border-red-600'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
-            return `<button type="button" data-keyword="${escapeHtml(kw)}" class="px-2.5 py-1 text-xs font-medium rounded-full border transition-colors cursor-pointer ${classes}">${escapeHtml(label)}</button>`;
-          })
-          .join('');
-      }
     }
 
     function renderVideos() {
-      countEl.textContent = String(videos.length);
-      renderFilters();
+      const list = getFilteredVideos();
+      el.resultsCount.textContent = `${list.length} of ${videos.length} video${videos.length === 1 ? "" : "s"}`;
 
-      const filtered = videos.filter((video) => {
-        const matchesPlaylist = activePlaylist === 'All' || video.playlist === activePlaylist;
-        const videoKeywords = video.keywords || [];
-        const matchesKeyword =
-          selectedKeywords.length === 0 ||
-          (keywordMatchMode === 'all'
-            ? selectedKeywords.every((kw) => videoKeywords.includes(kw))
-            : selectedKeywords.some((kw) => videoKeywords.includes(kw)));
-        const matchesStatus =
-          activeStatus === 'all' ||
-          (activeStatus === 'watched' && video.watched) ||
-          (activeStatus === 'unwatched' && !video.watched);
-
-        const q = searchQuery.trim().toLowerCase();
-        const matchesSearch =
-          !q ||
-          video.title.toLowerCase().includes(q) ||
-          video.playlist.toLowerCase().includes(q) ||
-          video.notes.toLowerCase().includes(q) ||
-          (video.keywords || []).some((kw) => kw.toLowerCase().includes(q));
-
-        return matchesPlaylist && matchesKeyword && matchesStatus && matchesSearch;
-      });
-
-      const sorted = filtered
-        .map((video, idx) => ({ video, idx }))
-        .sort((a, b) => {
-          if (a.video.pinned !== b.video.pinned) {
-            return a.video.pinned ? -1 : 1;
-          }
-          if (sortBy === 'oldest') return b.idx - a.idx;
-          if (sortBy === 'title-asc') {
-            return a.video.title.localeCompare(b.video.title, undefined, { sensitivity: 'base' });
-          }
-          if (sortBy === 'title-desc') {
-            return b.video.title.localeCompare(a.video.title, undefined, { sensitivity: 'base' });
-          }
-          return a.idx - b.idx;
-        })
-        .map((item) => item.video);
-
-      if (sorted.length === 0) {
-        gridEl.innerHTML = '';
-        emptyEl.classList.remove('hidden');
+      if (!list.length) {
+        el.grid.innerHTML = `<div class="empty">No saved videos match your current filters.</div>`;
         return;
       }
 
-      emptyEl.classList.add('hidden');
-      gridEl.innerHTML = sorted
-        .map((video) => {
-          const ytId = extractYouTubeId(video.url);
-          const thumbUrl = ytId ? `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/mqdefault.jpg` : '';
-          const thumbMarkup = thumbUrl
-            ? `<img src="${thumbUrl}" alt="${escapeHtml(video.title)}" class="w-full h-full object-cover ${video.watched ? 'opacity-65' : ''}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-               <div class="hidden w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center text-white/80">
-                 <svg class="w-10 h-10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-               </div>`
-            : `<div class="w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center text-white/80">
-                 <svg class="w-10 h-10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-               </div>`;
-
-          const keywordsMarkup =
-            video.keywords && video.keywords.length > 0
-              ? `<div class="flex flex-wrap gap-1">
-                  ${video.keywords
-                    .map(
-                      (kw) =>
-                        `<button type="button" data-card-keyword="${escapeHtml(kw)}" class="px-1.5 py-0.5 text-[10px] font-medium rounded-full transition-colors cursor-pointer ${
-                          selectedKeywords.includes(kw)
-                            ? 'bg-red-600 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-700'
-                        }">#${escapeHtml(kw)}</button>`
-                    )
-                    .join('')}
-                </div>`
-              : '';
-
-          const notesMarkup = video.notes
-            ? `<p class="text-[11px] text-slate-600 bg-slate-50 border border-slate-100 rounded-md p-1.5 leading-snug line-clamp-2">${escapeHtml(video.notes)}</p>`
-            : '';
-
-          const watchedBtnClasses = video.watched
-            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
-
-          const pinBtnClasses = video.pinned
-            ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-            : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100';
-
-          return `
-            <article class="bg-white border ${video.pinned ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200'} rounded-xl overflow-hidden shadow-xs flex flex-col">
-              <div data-preview-id="${escapeHtml(video.id)}" role="button" tabindex="0" class="aspect-video bg-slate-900 relative overflow-hidden group cursor-pointer" title="Click to preview video">
-                ${thumbMarkup}
-                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center pointer-events-none">
-                  <span class="opacity-0 group-hover:opacity-100 transition-opacity px-2.5 py-0.5 rounded-full bg-black/80 text-white text-[11px] font-medium">Preview</span>
-                </div>
-                <span class="absolute top-1.5 left-1.5 px-2 py-0.5 text-[10px] font-medium bg-black/75 text-white rounded-full max-w-[65%] truncate">
-                  ${escapeHtml(video.playlist)}
-                </span>
-                <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
-                  ${
-                    video.pinned
-                      ? '<span class="px-1.5 py-0.5 text-[10px] font-medium bg-amber-500 text-white rounded-full">Pin</span>'
-                      : ''
-                  }
-                  ${
-                    video.watched
-                      ? '<span class="px-1.5 py-0.5 text-[10px] font-medium bg-emerald-600 text-white rounded-full">✓</span>'
-                      : ''
-                  }
-                </div>
+      el.grid.innerHTML = list.map(v => {
+        const thumb = v.videoId
+          ? `https://i.ytimg.com/vi/${encodeURIComponent(v.videoId)}/mqdefault.jpg`
+          : "";
+        return `
+          <article class="card">
+            <a class="thumb-wrap" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer">
+              ${thumb ? `<img src="${thumb}" alt="" loading="lazy" />` : ""}
+            </a>
+            <div class="card-body">
+              <a class="card-title" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(v.title)}">
+                ${escapeHtml(v.title)}
+              </a>
+              <div class="card-meta">
+                ${v.playlist ? `<span class="badge badge-playlist">${escapeHtml(v.playlist)}</span>` : ""}
+                ${v.keywords.slice(0, 4).map(k => `<span class="badge">${escapeHtml(k)}</span>`).join("")}
               </div>
-              <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
-                <div class="space-y-1.5">
-                  <h3 class="font-semibold text-xs text-slate-900 leading-snug line-clamp-2">
-                    ${escapeHtml(video.title)}
-                  </h3>
-                  ${notesMarkup}
-                  ${keywordsMarkup}
-                </div>
-                <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1">
-                  <a
-                    href="${escapeHtml(video.url)}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-0.5 text-[11px] font-semibold text-red-600 hover:text-red-700"
-                  >
-                    Watch
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M7 17 17 7"></path>
-                      <path d="M7 7h10v10"></path>
-                    </svg>
-                  </a>
-                  <div class="flex flex-wrap items-center gap-1">
-                    <button
-                      type="button"
-                      data-toggle-pin="${escapeHtml(video.id)}"
-                      class="px-1.5 py-0.5 text-[10px] font-medium rounded-full border transition-colors cursor-pointer ${pinBtnClasses}"
-                    >
-                      ${video.pinned ? 'Pinned' : 'Pin'}
-                    </button>
-                    <button
-                      type="button"
-                      data-toggle-watched="${escapeHtml(video.id)}"
-                      class="px-1.5 py-0.5 text-[10px] font-medium rounded-full border transition-colors cursor-pointer ${watchedBtnClasses}"
-                    >
-                      ${video.watched ? 'Watched ✓' : 'Watch ✓'}
-                    </button>
-                    <button
-                      type="button"
-                      data-edit-id="${escapeHtml(video.id)}"
-                      class="text-[10px] text-slate-500 hover:text-slate-900 transition-colors cursor-pointer px-1"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      data-delete-id="${escapeHtml(video.id)}"
-                      class="text-[10px] text-slate-400 hover:text-red-600 transition-colors cursor-pointer px-1"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
+              <div class="card-footer">
+                <button type="button" data-action="edit" data-id="${escapeHtml(v.id)}">Edit</button>
+                <button type="button" class="btn-danger" data-action="delete" data-id="${escapeHtml(v.id)}">Delete</button>
               </div>
-            </article>
-          `;
-        })
-        .join('');
+            </div>
+          </article>
+        `;
+      }).join("");
     }
 
-    keywordsInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ',') {
-        event.preventDefault();
-        addDraftKeywordsFromString(keywordsInput.value);
-        keywordsInput.value = '';
-        renderDraftKeywords();
-      }
+    function renderAll() {
+      renderPlaylists();
+      renderPills();
+      renderVideos();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Events
+    el.toggleAddBtn.addEventListener("click", () => {
+      addOpen = !addOpen;
+      el.addSection.classList.toggle("hidden", !addOpen);
+      el.toggleAddBtn.textContent = addOpen ? "− Hide Add Form" : "+ Add a Video";
+      if (addOpen) el.vidUrl.focus();
     });
 
-    keywordsInput.addEventListener('input', () => {
-      if (keywordsInput.value.includes(',')) {
-        addDraftKeywordsFromString(keywordsInput.value);
-        keywordsInput.value = '';
-      }
-      renderDraftKeywords();
+    el.togglePillsBtn.addEventListener("click", () => {
+      pillsOpen = !pillsOpen;
+      el.pillsDrawer.classList.toggle("hidden", !pillsOpen);
+      renderPills();
     });
 
-    draftPreviewEl.addEventListener('click', (event) => {
-      const btn = event.target.closest('button[data-remove-draft]');
+    el.pillsDrawer.addEventListener("click", e => {
+      const btn = e.target.closest(".pill");
       if (!btn) return;
-      const toRemove = btn.getAttribute('data-remove-draft');
-      draftKeywords = draftKeywords.filter((kw) => kw !== toRemove);
-      renderDraftKeywords();
+      const kw = btn.dataset.kw;
+      if (activeKeywords.has(kw)) activeKeywords.delete(kw);
+      else activeKeywords.add(kw);
+      renderPills();
+      renderVideos();
     });
 
-    formEl.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const title = titleInput.value.trim();
-      const url = urlInput.value.trim();
-      const playlist =
-        playlistSelect.value === NEW_PLAYLIST_VALUE
-          ? newPlaylistInput.value.trim()
-          : playlistSelect.value.trim();
-      const notes = notesInput.value.trim();
+    el.modeAnyBtn.addEventListener("click", () => {
+      matchMode = "any";
+      el.modeAnyBtn.classList.add("active");
+      el.modeAllBtn.classList.remove("active");
+      renderVideos();
+    });
 
-      if (keywordsInput.value.trim()) {
-        addDraftKeywordsFromString(keywordsInput.value);
-        keywordsInput.value = '';
+    el.modeAllBtn.addEventListener("click", () => {
+      matchMode = "all";
+      el.modeAllBtn.classList.add("active");
+      el.modeAnyBtn.classList.remove("active");
+      renderVideos();
+    });
+
+    el.searchInput.addEventListener("input", renderVideos);
+    el.playlistFilter.addEventListener("change", renderVideos);
+
+    el.clearFiltersBtn.addEventListener("click", () => {
+      el.searchInput.value = "";
+      el.playlistFilter.value = "";
+      activeKeywords.clear();
+      renderAll();
+    });
+
+    el.addForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const url = el.vidUrl.value.trim();
+      const videoId = extractVideoId(url);
+      if (!videoId) {
+        alert("Please enter a valid YouTube link.");
+        return;
       }
 
-      if (!title || !url || !playlist) return;
+      let title = el.vidTitle.value.trim();
+      if (!title) {
+        try {
+          const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.title) title = data.title;
+          }
+        } catch {
+          // fallback handled in normalizeVideo
+        }
+      }
 
-      videos.unshift({
-        id: 'vid-' + Date.now(),
-        title,
+      const newVideo = normalizeVideo({
         url,
-        playlist,
-        notes,
-        keywords: [...draftKeywords],
-        watched: false,
-        pinned: false
+        videoId,
+        title,
+        playlist: el.vidPlaylist.value.trim(),
+        keywords: el.vidKeywords.value
       });
 
-      draftKeywords = [];
-      renderDraftKeywords();
-      saveVideos();
-      activePlaylist = 'All';
-      selectedKeywords = [];
-      activeStatus = 'all';
-      renderVideos();
-      formEl.reset();
-      populatePlaylistSelect(playlistSelect, playlist);
-      syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
-
-      feedbackEl.textContent = `Saved "${title}" to ${playlist}!`;
-      feedbackEl.classList.remove('hidden');
-      setTimeout(() => feedbackEl.classList.add('hidden'), 2500);
-    });
-
-    filtersEl.addEventListener('click', (event) => {
-      const btn = event.target.closest('button[data-playlist]');
-      if (!btn) return;
-      activePlaylist = btn.getAttribute('data-playlist');
-      renderVideos();
-    });
-
-    statusFiltersEl.addEventListener('click', (event) => {
-      const btn = event.target.closest('button[data-status]');
-      if (!btn) return;
-      activeStatus = btn.getAttribute('data-status');
-      renderVideos();
-    });
-
-    function toggleKeyword(kw) {
-      if (kw === 'All') {
-        selectedKeywords = [];
-      } else if (selectedKeywords.includes(kw)) {
-        selectedKeywords = selectedKeywords.filter((item) => item !== kw);
-      } else {
-        selectedKeywords = [...selectedKeywords, kw];
-      }
-    }
-
-    keywordFiltersEl.addEventListener('click', (event) => {
-      const btn = event.target.closest('button[data-keyword]');
-      if (!btn) return;
-      toggleKeyword(btn.getAttribute('data-keyword'));
-      renderVideos();
-    });
-
-    keywordMatchModeEl.addEventListener('click', (event) => {
-      const btn = event.target.closest('button[data-match-mode]');
-      if (!btn) return;
-      keywordMatchMode = btn.getAttribute('data-match-mode');
-      renderVideos();
-    });
-
-    sortSelect.addEventListener('change', (event) => {
-      sortBy = event.target.value;
-      renderVideos();
-    });
-
-    searchInput.addEventListener('input', (event) => {
-      searchQuery = event.target.value;
-      renderVideos();
-    });
-
-    gridEl.addEventListener('click', (event) => {
-      const keywordBtn = event.target.closest('button[data-card-keyword]');
-      if (keywordBtn) {
-        toggleKeyword(keywordBtn.getAttribute('data-card-keyword'));
-        renderVideos();
-        return;
-      }
-
-      const pinBtn = event.target.closest('button[data-toggle-pin]');
-      if (pinBtn) {
-        const idToPin = pinBtn.getAttribute('data-toggle-pin');
-        videos = videos.map((v) => (v.id === idToPin ? { ...v, pinned: !v.pinned } : v));
+      if (newVideo) {
+        videos.unshift(newVideo);
         saveVideos();
-        renderVideos();
-        return;
-      }
-
-      const toggleBtn = event.target.closest('button[data-toggle-watched]');
-      if (toggleBtn) {
-        const idToToggle = toggleBtn.getAttribute('data-toggle-watched');
-        videos = videos.map((v) => (v.id === idToToggle ? { ...v, watched: !v.watched } : v));
-        saveVideos();
-        renderVideos();
-        return;
-      }
-
-      const previewEl = event.target.closest('[data-preview-id]');
-      if (previewEl) {
-        openPlayerModal(previewEl.getAttribute('data-preview-id'));
-        return;
-      }
-
-      const editBtn = event.target.closest('button[data-edit-id]');
-      if (editBtn) {
-        openEditModal(editBtn.getAttribute('data-edit-id'));
-        return;
-      }
-
-      const deleteBtn = event.target.closest('button[data-delete-id]');
-      if (deleteBtn) {
-        openDeleteModal(deleteBtn.getAttribute('data-delete-id'));
+        el.addForm.reset();
+        renderAll();
+        showStatus("Video saved.");
       }
     });
 
-    editKeywordsInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ',') {
-        event.preventDefault();
-        parseKeywordsInto(editKeywordsInput.value, editDraftKeywords);
-        editKeywordsInput.value = '';
-        renderEditDraftKeywords();
-      }
-    });
-
-    editKeywordsInput.addEventListener('input', () => {
-      if (editKeywordsInput.value.includes(',')) {
-        parseKeywordsInto(editKeywordsInput.value, editDraftKeywords);
-        editKeywordsInput.value = '';
-      }
-      renderEditDraftKeywords();
-    });
-
-    editDraftPreviewEl.addEventListener('click', (event) => {
-      const btn = event.target.closest('button[data-remove-edit-draft]');
+    el.grid.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-action]");
       if (!btn) return;
-      const toRemove = btn.getAttribute('data-remove-edit-draft');
-      editDraftKeywords = editDraftKeywords.filter((kw) => kw !== toRemove);
-      renderEditDraftKeywords();
-    });
+      const id = btn.dataset.id;
+      const idx = videos.findIndex(v => v.id === id);
+      if (idx === -1) return;
 
-    editFormEl.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (!editingVideoId) return;
-
-      if (editKeywordsInput.value.trim()) {
-        parseKeywordsInto(editKeywordsInput.value, editDraftKeywords);
-        editKeywordsInput.value = '';
-      }
-
-      const updatedTitle = editTitleInput.value.trim();
-      const updatedUrl = editUrlInput.value.trim();
-      const updatedPlaylist =
-        editPlaylistSelect.value === NEW_PLAYLIST_VALUE
-          ? editNewPlaylistInput.value.trim()
-          : editPlaylistSelect.value.trim();
-      const updatedNotes = editNotesInput.value.trim();
-
-      if (!updatedTitle || !updatedUrl || !updatedPlaylist) return;
-
-      videos = videos.map((v) =>
-        v.id === editingVideoId
-          ? {
-              ...v,
-              title: updatedTitle,
-              url: updatedUrl,
-              playlist: updatedPlaylist,
-              notes: updatedNotes,
-              keywords: [...editDraftKeywords]
-            }
-          : v
-      );
-
-      saveVideos();
-      closeEditModal();
-      renderVideos();
-    });
-
-    playlistSelect.addEventListener('change', () => {
-      syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
-      if (playlistSelect.value === NEW_PLAYLIST_VALUE) newPlaylistInput.focus();
-    });
-
-    editPlaylistSelect.addEventListener('change', () => {
-      syncNewPlaylistVisibility(editPlaylistSelect, editNewPlaylistWrapEl, editNewPlaylistInput);
-      if (editPlaylistSelect.value === NEW_PLAYLIST_VALUE) editNewPlaylistInput.focus();
-    });
-
-    editCloseBtn.addEventListener('click', closeEditModal);
-    editCancelBtn.addEventListener('click', closeEditModal);
-    editModalEl.addEventListener('click', (event) => {
-      if (event.target === editModalEl) closeEditModal();
-    });
-    playerWatchedBtn.addEventListener('click', () => {
-      if (!previewVideoId) return;
-      videos = videos.map((v) => (v.id === previewVideoId ? { ...v, watched: !v.watched } : v));
-      const updated = videos.find((v) => v.id === previewVideoId);
-      if (updated) syncPlayerWatchedButton(updated);
-      saveVideos();
-      renderVideos();
-    });
-
-    playerCloseBtn.addEventListener('click', closePlayerModal);
-    playerModalEl.addEventListener('click', (event) => {
-      if (event.target === playerModalEl) closePlayerModal();
-    });
-
-    openBulkBtn.addEventListener('click', openBulkModal);
-    bulkCloseBtn.addEventListener('click', closeBulkModal);
-    bulkCancelBtn.addEventListener('click', closeBulkModal);
-    bulkModalEl.addEventListener('click', (event) => {
-      if (event.target === bulkModalEl) closeBulkModal();
-    });
-
-    bulkPlaylistSelect.addEventListener('change', () => {
-      syncNewPlaylistVisibility(bulkPlaylistSelect, bulkNewPlaylistWrapEl, bulkNewPlaylistInput);
-      if (bulkPlaylistSelect.value === NEW_PLAYLIST_VALUE) bulkNewPlaylistInput.focus();
-    });
-
-    bulkFormEl.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const lines = bulkUrlsInput.value
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-
-      const playlist =
-        bulkPlaylistSelect.value === NEW_PLAYLIST_VALUE
-          ? bulkNewPlaylistInput.value.trim()
-          : bulkPlaylistSelect.value.trim();
-
-      if (!lines.length || !playlist) return;
-
-      const sharedKeywords = [];
-      if (bulkKeywordsInput.value.trim()) {
-        parseKeywordsInto(bulkKeywordsInput.value, sharedKeywords);
-      }
-
-      const now = Date.now();
-      const newEntries = lines.map((url, i) => {
-        const ytId = extractYouTubeId(url);
-        return {
-          id: `vid-${now}-${i}`,
-          title: ytId ? `YouTube Video (${ytId})` : url,
-          url,
-          playlist,
-          notes: '',
-          keywords: [...sharedKeywords],
-          watched: false,
-          pinned: false
-        };
-      });
-
-      videos = [...newEntries, ...videos];
-      saveVideos();
-      closeBulkModal();
-      activePlaylist = 'All';
-      renderVideos();
-      showBackupFeedback(`Added ${newEntries.length} videos to ${playlist}!`);
-    });
-
-    deleteCancelBtn.addEventListener('click', closeDeleteModal);
-    deleteModalEl.addEventListener('click', (event) => {
-      if (event.target === deleteModalEl) closeDeleteModal();
-    });
-    deleteConfirmBtn.addEventListener('click', () => {
-      if (!pendingDeleteId) return;
-      videos = videos.filter((v) => v.id !== pendingDeleteId);
-      saveVideos();
-      closeDeleteModal();
-      renderVideos();
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        if (!editModalEl.classList.contains('hidden')) closeEditModal();
-        if (!playerModalEl.classList.contains('hidden')) closePlayerModal();
-        if (!bulkModalEl.classList.contains('hidden')) closeBulkModal();
-        if (!deleteModalEl.classList.contains('hidden')) closeDeleteModal();
-        if (!backupModalEl.classList.contains('hidden')) closeBackupModal();
-      }
-    });
-
-    function closeBackupModal() {
-      backupModalEl.classList.add('hidden');
-      backupCopyStatus.classList.add('hidden');
-    }
-
-    function importVideosFromJsonString(jsonText) {
-      try {
-        const parsed = JSON.parse(String(jsonText));
-        if (!Array.isArray(parsed)) {
-          showBackupFeedback('Invalid backup: expected a list of videos.', true);
-          return false;
+      if (btn.dataset.action === "delete") {
+        if (confirm(`Delete "${videos[idx].title}"?`)) {
+          videos.splice(idx, 1);
+          saveVideos();
+          renderAll();
+          showStatus("Video deleted.");
         }
-        videos = parsed.map(normalizeVideo);
+      } else if (btn.dataset.action === "edit") {
+        const v = videos[idx];
+        const title = prompt("Title:", v.title);
+        if (title === null) return;
+        const playlist = prompt("Playlist:", v.playlist);
+        if (playlist === null) return;
+        const keywords = prompt("Keywords (comma-separated):", v.keywords.join(", "));
+        if (keywords === null) return;
+
+        videos[idx] = normalizeVideo({
+          ...v,
+          title: title.trim() || v.title,
+          playlist: playlist.trim(),
+          keywords
+        });
         saveVideos();
-        activePlaylist = 'All';
-        selectedKeywords = [];
-        activeStatus = 'all';
-        renderVideos();
-        closeBackupModal();
-        showBackupFeedback(`Imported ${videos.length} videos from backup!`);
-        return true;
-      } catch (err) {
-        showBackupFeedback('Could not read that backup text/file. Please check that it is valid JSON.', true);
-        return false;
+        renderAll();
+        showStatus("Video updated.");
       }
-    }
-
-    exportBtn.addEventListener('click', () => {
-      backupModalTitleEl.textContent = 'Export Backup';
-      backupExportText.value = JSON.stringify(videos, null, 2);
-      backupExportPanel.classList.remove('hidden');
-      backupImportPanel.classList.add('hidden');
-      backupCopyStatus.classList.add('hidden');
-      backupModalEl.classList.remove('hidden');
     });
 
-    openImportBtn.addEventListener('click', () => {
-      backupModalTitleEl.textContent = 'Import Backup';
-      backupImportText.value = '';
-      backupImportPanel.classList.remove('hidden');
-      backupExportPanel.classList.add('hidden');
-      backupModalEl.classList.remove('hidden');
-    });
+    // Export Backup
+    el.exportBtn.addEventListener("click", () => {
+      const defaultName = `YouTube Organizer Backup ${formatToday()}`;
+      const chosen = prompt("Backup file name:", defaultName);
+      if (chosen === null) return;
+      const filename = (chosen.trim() || defaultName).replace(/\.json$/i, "") + ".json";
 
-    backupCloseBtn.addEventListener('click', closeBackupModal);
-    backupModalEl.addEventListener('click', (event) => {
-      if (event.target === backupModalEl) closeBackupModal();
-    });
-
-    copyBackupBtn.addEventListener('click', async () => {
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(backupExportText.value);
-        } else {
-          throw new Error('Clipboard API unavailable');
-        }
-      } catch (err) {
-        backupExportText.select();
-        document.execCommand('copy');
-      }
-      backupCopyStatus.textContent = 'Copied backup text to your clipboard!';
-      backupCopyStatus.classList.remove('hidden');
-    });
-
-    downloadBackupBtn.addEventListener('click', async () => {
-      const jsonText = backupExportText.value;
-      const filename = 'youtube-organizer-backup.json';
-      const blob = new Blob([jsonText], { type: 'application/json' });
-
-      try {
-        if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
-          const file = new File([blob], filename, { type: 'application/json' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: 'YouTube Organizer Backup' });
-            closeBackupModal();
-            showBackupFeedback('Backup shared — check your chosen folder or Files app.');
-            return;
-          }
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-
+      const blob = new Blob([JSON.stringify(videos, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      closeBackupModal();
-      showBackupFeedback('Download triggered (check Files → Downloads). If blocked in preview, use "Copy Backup Text".');
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showStatus(`Exported ${filename}`);
     });
 
-    restoreTextBtn.addEventListener('click', () => {
-      const raw = backupImportText.value.trim();
-      if (!raw) {
-        showBackupFeedback('Paste your backup text first, or choose a .json file.', true);
-        return;
-      }
-      importVideosFromJsonString(raw);
-    });
+    // Import Backup (fresh ephemeral input avoids Chrome file-picker freeze on cancel)
+    el.importBtn.addEventListener("click", () => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "application/json,.json";
+      input.style.display = "none";
 
-    importInput.addEventListener('change', (event) => {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
+      input.addEventListener("change", () => {
+        const file = input.files && input.files[0];
+        input.remove();
+        if (!file) return;
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        importVideosFromJsonString(reader.result);
-        importInput.value = '';
-      };
-      reader.readAsText(file);
-    });
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const incoming = Array.isArray(parsed) ? parsed : (parsed.videos || []);
+            if (!Array.isArray(incoming)) throw new Error("Invalid format");
 
-    function showFormFeedback(message, isError = false) {
-      feedbackEl.textContent = message;
-      feedbackEl.className = `text-xs ${isError ? 'text-amber-600' : 'text-emerald-600'}`;
-      feedbackEl.classList.remove('hidden');
-      setTimeout(() => feedbackEl.classList.add('hidden'), 3500);
-    }
+            const normalized = incoming.map(normalizeVideo).filter(Boolean);
+            const existingIds = new Set(videos.map(v => v.videoId || v.url));
+            let added = 0;
 
-    function applyQueryPrefill() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const sharedUrl = (params.get('url') || params.get('text') || '').trim();
-        const sharedTitle = (params.get('title') || '').trim();
-        const sharedPlaylist = (params.get('playlist') || '').trim();
+            for (const item of normalized) {
+              const key = item.videoId || item.url;
+              if (!existingIds.has(key)) {
+                videos.push(item);
+                existingIds.add(key);
+                added++;
+              }
+            }
 
-        if (!sharedUrl && !sharedTitle && !sharedPlaylist) return;
-
-        if (sharedUrl) urlInput.value = sharedUrl;
-        if (sharedTitle) titleInput.value = sharedTitle;
-
-        if (sharedPlaylist) {
-          const existing = getExistingPlaylists();
-          if (existing.includes(sharedPlaylist)) {
-            playlistSelect.value = sharedPlaylist;
-            syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
-          } else {
-            playlistSelect.value = NEW_PLAYLIST_VALUE;
-            syncNewPlaylistVisibility(playlistSelect, newPlaylistWrapEl, newPlaylistInput);
-            newPlaylistInput.value = sharedPlaylist;
+            saveVideos();
+            renderAll();
+            showStatus(`Imported ${added} new video${added === 1 ? "" : "s"}.`);
+          } catch {
+            alert("Could not read that backup file. Make sure it is a valid JSON export.");
           }
-        }
+        };
+        reader.readAsText(file);
+      });
 
-        showFormFeedback('Pre-filled from shared link — pick a playlist, add notes/keywords, and click Save!');
-        if (!titleInput.value) {
-          titleInput.focus();
-        } else {
-          notesInput.focus();
-        }
-      } catch (err) {
-        // Ignore URL parsing errors
-      }
-    }
-
-    pasteUrlBtn.addEventListener('click', async () => {
-      try {
-        if (!navigator.clipboard || !navigator.clipboard.readText) {
-          throw new Error('Clipboard API unavailable');
-        }
-        const text = (await navigator.clipboard.readText()).trim();
-        if (!text) {
-          showFormFeedback('Your clipboard is empty — copy a YouTube link first.', true);
-          urlInput.focus();
-          return;
-        }
-        urlInput.value = text;
-        showFormFeedback('Pasted link! Add a title, playlist, or notes below.');
-        if (!titleInput.value) {
-          titleInput.focus();
-        }
-      } catch (err) {
-        showFormFeedback('Clipboard access blocked — click the URL box and press Ctrl+V (or Cmd+V).', true);
-        urlInput.focus();
-      }
+      document.body.appendChild(input);
+      input.click();
     });
 
-    renderDraftKeywords();
-    renderVideos();
-    applyQueryPrefill();
+    renderAll();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
   </script>
 </body>
 </html>

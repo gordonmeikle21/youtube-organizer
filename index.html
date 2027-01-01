@@ -318,6 +318,58 @@
 
     .hidden { display: none !important; }
 
+    /* Edit Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .field input {
+      width: 100%;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
     @media (max-width: 1180px) {
       .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .add-grid { grid-template-columns: 1fr 1fr; }
@@ -385,6 +437,29 @@
     <main id="videoGrid" class="grid"></main>
   </div>
 
+  <!-- Edit Video Modal (edit Title, Playlist, and Keywords in one place) -->
+  <div id="editModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <form id="editForm" class="modal">
+      <h2 id="editModalTitle">Edit Video</h2>
+      <div class="field">
+        <label for="editTitle">Title</label>
+        <input id="editTitle" type="text" required />
+      </div>
+      <div class="field">
+        <label for="editPlaylist">Playlist</label>
+        <input id="editPlaylist" type="text" list="playlistSuggestions" placeholder="Optional playlist" />
+      </div>
+      <div class="field">
+        <label for="editKeywords">Keywords (comma-separated)</label>
+        <input id="editKeywords" type="text" placeholder="e.g. AI, coding, tutorial" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="cancelEditBtn">Cancel</button>
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+
   <script>
     const STORAGE_KEY = "yt_video_organizer_v1";
 
@@ -393,6 +468,7 @@
     let matchMode = "any";
     let pillsOpen = false;
     let addOpen = false;
+    let editingId = null;
     let deferredInstallPrompt = null;
 
     const el = {
@@ -416,7 +492,13 @@
       pillsDrawer: document.getElementById("pillsDrawer"),
       clearFiltersBtn: document.getElementById("clearFiltersBtn"),
       exportBtn: document.getElementById("exportBtn"),
-      importBtn: document.getElementById("importBtn")
+      importBtn: document.getElementById("importBtn"),
+      editModalBackdrop: document.getElementById("editModalBackdrop"),
+      editForm: document.getElementById("editForm"),
+      editTitle: document.getElementById("editTitle"),
+      editPlaylist: document.getElementById("editPlaylist"),
+      editKeywords: document.getElementById("editKeywords"),
+      cancelEditBtn: document.getElementById("cancelEditBtn")
     };
 
     // Show the Install App button as soon as Chrome confirms the app is installable
@@ -470,6 +552,12 @@
       return "";
     }
 
+    function extractFirstUrl(text) {
+      if (!text) return "";
+      const match = String(text).match(/https?:\/\/[^\s"'<>]+/i);
+      return match ? match[0] : "";
+    }
+
     function normalizeVideo(item) {
       if (!item || typeof item !== "object") return null;
       const url = (item.url || "").trim();
@@ -510,7 +598,7 @@
       if (msg) {
         setTimeout(() => {
           if (el.statusText.textContent === msg) el.statusText.textContent = "";
-        }, 3500);
+        }, 4000);
       }
     }
 
@@ -639,10 +727,78 @@
         .replace(/'/g, "&#39;");
     }
 
-    el.toggleAddBtn.addEventListener("click", () => {
-      addOpen = !addOpen;
+    async function fetchYouTubeTitle(url) {
+      try {
+        const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.title) return String(data.title).trim();
+        }
+      } catch {
+        // Offline or blocked — caller keeps existing title
+      }
+      return "";
+    }
+
+    function openAddForm(open) {
+      addOpen = Boolean(open);
       el.addSection.classList.toggle("hidden", !addOpen);
       el.toggleAddBtn.textContent = addOpen ? "− Hide Add Form" : "+ Add a Video";
+    }
+
+    function openEditModal(video) {
+      editingId = video.id;
+      el.editTitle.value = video.title;
+      el.editPlaylist.value = video.playlist;
+      el.editKeywords.value = video.keywords.join(", ");
+      el.editModalBackdrop.classList.remove("hidden");
+      el.editKeywords.focus();
+    }
+
+    function closeEditModal() {
+      editingId = null;
+      el.editModalBackdrop.classList.add("hidden");
+    }
+
+    // Handle Android Share Target (?url=, ?text=, ?title=)
+    async function handleIncomingShare() {
+      const params = new URLSearchParams(window.location.search);
+      const sharedUrlParam = (params.get("url") || "").trim();
+      const sharedTextParam = (params.get("text") || "").trim();
+      const sharedTitleParam = (params.get("title") || "").trim();
+
+      if (!sharedUrlParam && !sharedTextParam && !sharedTitleParam) return;
+
+      // YouTube on Android often puts the URL inside "text" (e.g. "Watch this https://youtu.be/...")
+      const foundUrl = sharedUrlParam || extractFirstUrl(sharedTextParam) || extractFirstUrl(sharedTitleParam);
+      if (foundUrl) {
+        openAddForm(true);
+        el.vidUrl.value = foundUrl;
+
+        if (sharedTitleParam && !sharedTitleParam.startsWith("http")) {
+          el.vidTitle.value = sharedTitleParam;
+        } else if (sharedTextParam) {
+          const stripped = sharedTextParam.replace(foundUrl, "").trim();
+          if (stripped) el.vidTitle.value = stripped;
+        }
+
+        // Clean query parameters from URL bar so refresh won't re-populate
+        window.history.replaceState({}, document.title, window.location.pathname);
+
+        el.vidKeywords.focus();
+        showStatus("Shared video ready — add keywords and tap Save.");
+
+        // Always try to fetch the exact YouTube video title if online
+        const fetchedTitle = await fetchYouTubeTitle(foundUrl);
+        if (fetchedTitle) {
+          el.vidTitle.value = fetchedTitle;
+        }
+      }
+    }
+
+    // Events
+    el.toggleAddBtn.addEventListener("click", () => {
+      openAddForm(!addOpen);
       if (addOpen) el.vidUrl.focus();
     });
 
@@ -697,13 +853,7 @@
 
       let title = el.vidTitle.value.trim();
       if (!title) {
-        try {
-          const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.title) title = data.title;
-          }
-        } catch {}
+        title = await fetchYouTubeTitle(url);
       }
 
       const newVideo = normalizeVideo({
@@ -718,6 +868,7 @@
         videos.unshift(newVideo);
         saveVideos();
         el.addForm.reset();
+        openAddForm(false);
         renderAll();
         showStatus("Video saved.");
       }
@@ -738,24 +889,35 @@
           showStatus("Video deleted.");
         }
       } else if (btn.dataset.action === "edit") {
-        const v = videos[idx];
-        const title = prompt("Title:", v.title);
-        if (title === null) return;
-        const playlist = prompt("Playlist:", v.playlist);
-        if (playlist === null) return;
-        const keywords = prompt("Keywords (comma-separated):", v.keywords.join(", "));
-        if (keywords === null) return;
-
-        videos[idx] = normalizeVideo({
-          ...v,
-          title: title.trim() || v.title,
-          playlist: playlist.trim(),
-          keywords
-        });
-        saveVideos();
-        renderAll();
-        showStatus("Video updated.");
+        openEditModal(videos[idx]);
       }
+    });
+
+    el.cancelEditBtn.addEventListener("click", closeEditModal);
+    el.editModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === el.editModalBackdrop) closeEditModal();
+    });
+
+    el.editForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!editingId) return;
+      const idx = videos.findIndex(v => v.id === editingId);
+      if (idx === -1) {
+        closeEditModal();
+        return;
+      }
+
+      const v = videos[idx];
+      videos[idx] = normalizeVideo({
+        ...v,
+        title: el.editTitle.value.trim() || v.title,
+        playlist: el.editPlaylist.value.trim(),
+        keywords: el.editKeywords.value
+      });
+      saveVideos();
+      closeEditModal();
+      renderAll();
+      showStatus("Video updated.");
     });
 
     el.exportBtn.addEventListener("click", () => {
@@ -822,6 +984,7 @@
     });
 
     renderAll();
+    handleIncomingShare();
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
